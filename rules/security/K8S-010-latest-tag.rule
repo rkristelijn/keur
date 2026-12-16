@@ -12,8 +12,10 @@ target:
   exclude_paths: test/ .git/
   content_contains: image:
 patterns:
-  - regex: image:\s*\S+:latest
+  # `image:` must be a YAML key (line start, or after whitespace/dash), not the tail of a
+  # name such as the GitLab extension `.aws:image:docker`.
+  - regex: (?:^|[\s-])image:\s*\S+:latest
     message: Image uses :latest tag — pin to specific version for reproducibility
-  - regex: image:\s*[a-z][a-z0-9./-]+\s*$
+  - regex: (?:^|[\s-])image:\s*[a-z][a-z0-9./-]+\s*$
     message: Image has no tag — defaults to :latest
 fix: Pin to explicit version tag (e.g., nginx:1.25.3)
