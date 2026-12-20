@@ -18,6 +18,7 @@
  */
 #pragma once
 #include <functional>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -73,6 +74,57 @@ namespace keur::config {
     const std::function<std::string(const std::string& path)>& read_file,
     const std::string& repo_root = "",
     const std::string& home = "");
+
+/// Vault homes: where each PII vault's own terms are allowed.
+///
+///     [vaults.work]                  # rule VAULT-WORK
+///     home = ["~/git/lab/org-a/**"]    # the vault's terms are allowed in these repos
+///     [vaults.client-b]              # rule VAULT-CLIENT-B
+///     home = ["~/git/lab/client-b/**"]
+///
+/// Outside every home a vault stays enforced, so a new or unlisted path keeps
+/// all vaults on (fail-safe, ADR-043). Several vaults (one per client) each get
+/// their own home list. The rule id is `VAULT-` + the upper-cased vault name.
+/// @id KEUR-VAULT-HOME
+using VaultHomes = std::map<std::string, std::set<std::string>>;
+
+/// Parse every `[vaults.<name>]` section's `home = [...]` into name -> globs. Pure.
+[[nodiscard]] VaultHomes parse_vault_homes(const std::string& toml_body);
+
+/// The rule id a vault name maps to: `work` -> `VAULT-WORK`, `gdpr_nl` -> `VAULT-GDPR_NL`.
+[[nodiscard]] std::string vault_rule_id(const std::string& vault_name);
+
+/// Rule ids of the vaults whose home matches `repo_root` (so they are off here). Pure.
+[[nodiscard]] std::set<std::string> vault_home_disabled(const VaultHomes& homes,
+                                                        const std::string& repo_root,
+                                                        const std::string& home);
+
+/// Two different vaults whose homes overlap. In the overlap both vaults' terms
+/// are allowed, which defeats the separation between them (work terms must stay
+/// out of personal repos), so this is reported, not silently accepted.
+struct VaultHomeClash {
+    std::string vault_a, glob_a;
+    std::string vault_b, glob_b;
+};
+
+/// Find overlapping homes across different vaults: equal paths, or one path
+/// containing the other. `~/` is expanded with `home`. Pure.
+/// `parents` maps a vault to the vault it is declared `inside` (for example a
+/// client vault inside the employer's work vault). A home of such a vault that
+/// lies strictly within its parent's home is intended nesting and not a clash.
+/// Equal homes, and nesting the other way round, still clash.
+[[nodiscard]] std::vector<VaultHomeClash> vault_home_clashes(
+    const VaultHomes& homes, const std::string& home,
+    const std::map<std::string, std::string>& parents = {});
+
+/// Parse `inside = "<vault>"` from every `[vaults.<name>]` section: name -> parent. Pure.
+[[nodiscard]] std::map<std::string, std::string> parse_vault_parents(const std::string& toml_body);
+
+/// Union of `[vaults.*] home` across every existing config layer. Same
+/// injected-read shape as resolve_disabled.
+[[nodiscard]] VaultHomes resolve_vault_homes(
+    const std::vector<Layer>& layers,
+    const std::function<std::string(const std::string& path)>& read_file);
 
 /// Serialise a disabled-id set back into a `[rules]` section body (one
 /// `disabled = [...]` array, ids sorted for a stable diff). Pure.

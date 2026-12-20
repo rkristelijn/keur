@@ -6,6 +6,8 @@
  */
 #include "config/disabled.h"
 
+#include <iterator>
+
 namespace keur::config {
 
 namespace {
@@ -200,6 +202,150 @@ std::set<std::string> scoped_disabled(const std::string& toml_body,
     return ids;
 }
 
+VaultHomes parse_vault_homes(const std::string& toml_body) {
+    VaultHomes out;
+    std::string line, current;  // current = vault name while inside [vaults.<name>]
+    bool in_array = false;
+    size_t pos = 0;
+    while (pos < toml_body.size()) {
+        size_t nl = toml_body.find('\n', pos);
+        line = toml_body.substr(pos, nl == std::string::npos ? std::string::npos : nl - pos);
+        pos = (nl == std::string::npos) ? toml_body.size() : nl + 1;
+        std::string t = trim(line);
+        if (!in_array && (t.empty() || t[0] == '#')) continue;
+
+        if (!in_array && t.front() == '[' && t.back() == ']') {
+            std::string inner = trim(t.substr(1, t.size() - 2));
+            current.clear();
+            const std::string pfx = "vaults.";
+            if (inner.rfind(pfx, 0) == 0) {
+                std::string name = trim(inner.substr(pfx.size()));
+                if (name.size() >= 2 && (name.front() == '"' || name.front() == '\'') &&
+                    name.back() == name.front())
+                    name = name.substr(1, name.size() - 2);
+                current = name;
+            }
+            continue;
+        }
+        if (current.empty()) continue;
+
+        if (in_array) {
+            collect_quoted(t, out[current]);
+            if (t.find(']') != std::string::npos) in_array = false;
+            continue;
+        }
+        auto eq = t.find('=');
+        if (eq == std::string::npos || trim(t.substr(0, eq)) != "home") continue;
+        std::string rhs = t.substr(eq + 1);
+        collect_quoted(rhs, out[current]);
+        if (rhs.find('[') != std::string::npos && rhs.find(']') == std::string::npos)
+            in_array = true;
+    }
+    return out;
+}
+
+std::string vault_rule_id(const std::string& vault_name) {
+    std::string id = "VAULT-";
+    for (char c : trim(vault_name))
+        id += static_cast<char>((c >= 'a' && c <= 'z') ? c - 'a' + 'A' : c);
+    return id;
+}
+
+std::set<std::string> vault_home_disabled(const VaultHomes& homes,
+                                          const std::string& repo_root,
+                                          const std::string& home) {
+    std::set<std::string> ids;
+    if (repo_root.empty()) return ids;
+    for (const auto& [name, globs] : homes)
+        for (const auto& g : globs)
+            if (path_matches_prefix(g, repo_root, home)) { ids.insert(vault_rule_id(name)); break; }
+    return ids;
+}
+
+namespace {
+
+// A home glob as a plain directory prefix: expand "~/", drop a trailing "/**".
+std::string home_prefix(std::string g, const std::string& home) {
+    g = trim(g);
+    if (!home.empty() && (g == "~" || g.rfind("~/", 0) == 0)) g = home + g.substr(1);
+    if (g.size() >= 3 && g.compare(g.size() - 3, 3, "/**") == 0) g = g.substr(0, g.size() - 3);
+    return norm_path(g);
+}
+
+// Does directory prefix `a` contain `b` (or equal it)? Logical '/' separator, as in
+// path_matches_prefix (ADR-005: git-normalised paths, not a filesystem join).
+bool prefix_contains(const std::string& a, const std::string& b) {
+    return a == b || b.rfind(a + "/", 0) == 0;  // keur:ignore KEUR-PORT-004
+}
+
+}  // namespace
+
+std::map<std::string, std::string> parse_vault_parents(const std::string& toml_body) {
+    std::map<std::string, std::string> out;
+    std::string current;
+    size_t pos = 0;
+    while (pos < toml_body.size()) {
+        size_t nl = toml_body.find('\n', pos);
+        std::string t = trim(toml_body.substr(pos, nl == std::string::npos ? std::string::npos : nl - pos));
+        pos = (nl == std::string::npos) ? toml_body.size() : nl + 1;
+        if (t.empty() || t[0] == '#') continue;
+        if (t.front() == '[' && t.back() == ']') {
+            std::string inner = trim(t.substr(1, t.size() - 2));
+            current.clear();
+            if (inner.rfind("vaults.", 0) == 0) {
+                current = trim(inner.substr(7));
+                if (current.size() >= 2 && (current.front() == '"' || current.front() == '\''))
+                    current = current.substr(1, current.size() - 2);
+            }
+            continue;
+        }
+        auto eq = t.find('=');
+        if (current.empty() || eq == std::string::npos || trim(t.substr(0, eq)) != "inside") continue;
+        std::set<std::string> v;
+        collect_quoted(t.substr(eq + 1), v);
+        if (!v.empty()) out[current] = *v.begin();
+    }
+    return out;
+}
+
+std::vector<VaultHomeClash> vault_home_clashes(const VaultHomes& homes,
+                                               const std::string& home,
+                                               const std::map<std::string, std::string>& parents) {
+    // `child` declared inside `parent`, and the child's prefix lies strictly within the parent's.
+    auto intended = [&parents](const std::string& child, const std::string& pc,
+                               const std::string& parent, const std::string& pp) {
+        auto it = parents.find(child);
+        return it != parents.end() && it->second == parent && pc != pp && prefix_contains(pp, pc);
+    };
+    std::vector<VaultHomeClash> out;
+    for (auto a = homes.begin(); a != homes.end(); ++a)
+        for (auto b = std::next(a); b != homes.end(); ++b)
+            for (const auto& ga : a->second)
+                for (const auto& gb : b->second) {
+                    std::string pa = home_prefix(ga, home), pb = home_prefix(gb, home);
+                    if (pa.empty() || pb.empty()) continue;
+                    if (!prefix_contains(pa, pb) && !prefix_contains(pb, pa)) continue;
+                    if (intended(a->first, pa, b->first, pb) || intended(b->first, pb, a->first, pa))
+                        continue;
+                    out.push_back({a->first, ga, b->first, gb});
+                }
+    return out;
+}
+
+VaultHomes resolve_vault_homes(
+    const std::vector<Layer>& layers,
+    const std::function<std::string(const std::string&)>& read_file) {
+    VaultHomes all;
+    for (const auto& l : layers) {
+        if (l.path.empty() || !l.exists) continue;
+        std::string body = read_file(l.path);
+        if (body.empty()) continue;
+        for (auto& [name, globs] : parse_vault_homes(body))
+            all[name].insert(globs.begin(), globs.end());
+    }
+    return all;
+}
+
 std::set<std::string> resolve_disabled(
     const std::vector<Layer>& layers,
     const std::function<std::string(const std::string&)>& read_file,
@@ -218,6 +364,9 @@ std::set<std::string> resolve_disabled(
         // there is nothing to match, so scoped sections contribute nothing.
         if (!repo_root.empty())
             for (const auto& id : scoped_disabled(body, repo_root, home)) all.insert(id);
+        // Vault homes: a vault is off inside its own home and enforced elsewhere.
+        for (const auto& id : vault_home_disabled(parse_vault_homes(body), repo_root, home))
+            all.insert(id);
     }
     return all;
 }

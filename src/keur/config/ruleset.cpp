@@ -251,6 +251,31 @@ std::vector<Rule> load_active_rules(std::set<std::string>* out_disabled) {
                   << "' but no loaded rule has that id (renamed or removed?). Similar: "
                   << hint << "\n";
     }
+    // Vault homes (ADR-043 extension): report configuration that defeats the
+    // separation between vaults. Warnings go to stderr, never into the findings.
+    {
+        auto read = [&fs](const std::string& p) {
+            auto rr = fs.read_file(p);
+            return rr.ok ? rr.content : std::string();
+        };
+        const VaultHomes homes = resolve_vault_homes(layers, read);
+        std::map<std::string, std::string> parents;
+        for (const auto& ly : layers)
+            if (ly.exists && !ly.path.empty())
+                for (const auto& [child, parent] : parse_vault_parents(read(ly.path)))
+                    parents[child] = parent;  // a later (more specific) layer wins
+        for (const auto& c : vault_home_clashes(homes, env.home, parents))
+            std::cerr << "keur: warning: vault homes overlap: '" << c.vault_a << "' home "
+                      << c.glob_a << " and '" << c.vault_b << "' home " << c.glob_b
+                      << ". In the overlap both vaults' terms are allowed, so they no longer"
+                         " keep each other out.\n";
+        std::set<std::string> loaded_ids;
+        for (const auto& r : rules) loaded_ids.insert(r.id);
+        for (const auto& [name, globs] : homes)
+            if (!globs.empty() && !loaded_ids.count(vault_rule_id(name)))
+                std::cerr << "keur: warning: [vaults." << name << "] has a home but no rule "
+                          << vault_rule_id(name) << " is loaded.\n";
+    }
     auto kept = filter_disabled(std::move(rules), disabled);
 
     // 3. Difficulty resolution (DESIGN-DIFFRES): fold the config layer stack into
