@@ -1,0 +1,18 @@
+id: DOT-005
+ilities: [analysability]
+source: keur
+maturity: 2
+action: advisory
+confidence: 0.6
+title: Installer writes into .git/hooks while core.hooksPath may override it
+category: quality
+severity: warning
+engine: pattern
+skip_comments: true
+target:
+  filenames: install.sh bootstrap.sh setup.sh Makefile
+  exclude_paths: .git/ node_modules/ vendor/
+patterns:
+  - regex: \.git/hooks/
+    message: "Hook installed into .git/hooks. When core.hooksPath is set (for example by keur), git ignores this directory and the hook never runs."
+fix: Own hooks in one place. Use keur hook --global, or keur hook --augment to chain into the repo's existing hook manager. Report the active owner instead of writing .git/hooks.

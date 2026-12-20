@@ -1,0 +1,18 @@
+id: DOT-004
+ilities: [reliability-maturity]
+source: keur
+maturity: 2
+action: advisory
+confidence: 0.6
+title: Dotfiles installer overwrites targets with ln -sf
+category: quality
+severity: warning
+engine: pattern
+skip_comments: true
+target:
+  filenames: install.sh bootstrap.sh setup.sh install uninstall.sh
+  exclude_paths: .git/ node_modules/ vendor/
+patterns:
+  - regex: \bln\s+-[A-Za-z]*s[A-Za-z]*f[A-Za-z]*\s|\bln\s+-[A-Za-z]*f[A-Za-z]*s[A-Za-z]*\s
+    message: "ln -sf silently replaces an existing real file. A forced link without a backup destroys the user's local config."
+fix: Move an existing non-symlink target to a timestamped backup first, make the step idempotent, and give uninstall the symmetric restore.

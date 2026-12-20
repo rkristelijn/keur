@@ -1,0 +1,19 @@
+id: DOT-001
+ilities: [adaptability]
+source: keur
+maturity: 2
+action: advisory
+confidence: 0.7
+title: Hardcoded home directory in a shell or git config file
+category: quality
+severity: warning
+engine: pattern
+skip_comments: true
+target:
+  filenames: zshrc bashrc zprofile profile zshenv gitconfig gitconfig-work gitconfig-personal tmux.conf .zshrc .bashrc .zprofile .profile .zshenv .gitconfig .tmux.conf
+  extensions: .zsh .bash .sh
+  exclude_paths: .git/ node_modules/ vendor/
+patterns:
+  - regex: (/Users/[A-Za-z0-9._-]+|/home/[a-z][a-z0-9_-]*)/
+    message: "Absolute home path in a dotfile. It breaks on every other machine and user, and leaks the username."
+fix: Use $HOME (shell) or a leading ~/ (git config path values), and guard OS-specific paths with a uname check.
