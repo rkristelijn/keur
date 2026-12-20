@@ -31,7 +31,7 @@ std::vector<Rule> filter_disabled(std::vector<Rule> rules,
 
 std::vector<StaleDisabled> stale_disabled(const std::vector<Rule>& loaded,
                                           const std::set<std::string>& disabled) {
-    auto family = [](const std::string& id) { return id.substr(0, id.find('-')); };
+    auto family = [](const std::string& id) { return id.substr(0, id.rfind('-')); };
     std::set<std::string> ids;
     for (const auto& r : loaded) ids.insert(r.id);
     std::vector<StaleDisabled> out;

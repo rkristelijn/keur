@@ -1777,6 +1777,8 @@ SCENARIO("[feature:rules] stale_disabled flags ids that match nothing in a known
     CHECK(keur::config::stale_disabled(rules, {"VAULT-WORK"}).empty());
     CHECK(keur::config::stale_disabled(rules, {"python.lang.security.eval"}).empty());
     CHECK(keur::config::stale_disabled(rules, {"UNKNOWN-9"}).empty());
+    // a synthetic gate id of another sub-family (KEUR-BRANCH vs QUAL) is not stale
+    CHECK(keur::config::stale_disabled(rules, {"QUAL-BRANCH-001"}).empty());
 }
 
 SCENARIO("[feature:rules] filter_by_maturity keeps rules at or below the level") {  // @proves KEUR-MATURITY.filter

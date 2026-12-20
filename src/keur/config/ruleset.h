@@ -27,7 +27,7 @@ namespace keur::config {
 /// A disabled id that matches no loaded rule although its family does (renamed
 /// or removed rule). The id may also name an external tool's rule (semgrep, ...),
 /// so an id is only reported when another loaded rule shares its family: the
-/// part before the first '-'. `similar` lists up to 3 loaded ids of that family.
+/// part before the last '-' (KEUR-SEC-001 -> KEUR-SEC, VAULT-WORK -> VAULT). `similar` lists up to 3 loaded ids of that family.
 struct StaleDisabled {
     std::string id;
     std::vector<std::string> similar;
