@@ -1763,6 +1763,22 @@ SCENARIO("[feature:rules] filter_disabled drops exactly the listed ids") {  // @
     CHECK(keur::config::filter_disabled(rules, {}).size() == 3);
 }
 
+SCENARIO("[feature:rules] stale_disabled flags ids that match nothing in a known family") {  // @proves KEUR-DISABLED.stale
+    std::vector<keur::Rule> rules;
+    keur::Rule a; a.id = "VAULT-WORK";    rules.push_back(a);
+    keur::Rule b; b.id = "VAULT-GENERIC"; rules.push_back(b);
+    keur::Rule c; c.id = "QUAL-001";      rules.push_back(c);
+    // renamed rule: same family, id gone -> reported with the loaded siblings
+    auto stale = keur::config::stale_disabled(rules, {"VAULT-WORK_APS"});
+    REQUIRE(stale.size() == 1);
+    CHECK(stale[0].id == "VAULT-WORK_APS");
+    CHECK(stale[0].similar.size() == 2);
+    // a loaded id, an external tool's id and an id without a family are all fine
+    CHECK(keur::config::stale_disabled(rules, {"VAULT-WORK"}).empty());
+    CHECK(keur::config::stale_disabled(rules, {"python.lang.security.eval"}).empty());
+    CHECK(keur::config::stale_disabled(rules, {"UNKNOWN-9"}).empty());
+}
+
 SCENARIO("[feature:rules] filter_by_maturity keeps rules at or below the level") {  // @proves KEUR-MATURITY.filter
     std::vector<keur::Rule> rules;
     keur::Rule s;  s.id = "SECRET"; s.maturity = 1; rules.push_back(s);

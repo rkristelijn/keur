@@ -81,4 +81,14 @@ else
 fi
 rm -rf "$fresh"
 
+# 8. a disabled id that no rule has any more (renamed) must warn, not pass silently.
+#    The family (T-DIS) still exists, so the id is clearly a stale keur id.
+# @proves KEUR-DISABLED.stale
+printf '[rules]\ndisabled = ["T-DIS-001_OLD"]\n' > "$tmp/keur.toml"
+warn="$(cd "$tmp" && KEUR_RULES_DIRS="$tmp/rules" "$BINARY" scan "$tmp" 2>&1 >/dev/null | grep -c "T-DIS-001_OLD.*no loaded rule")"
+[[ "$warn" -ge 1 ]] && ok "stale disabled id warns on stderr" || fail "stale disabled id did not warn"
+printf '[rules]\ndisabled = ["T-DIS-001"]\n' > "$tmp/keur.toml"
+quiet="$(cd "$tmp" && KEUR_RULES_DIRS="$tmp/rules" "$BINARY" scan "$tmp" 2>&1 >/dev/null | grep -c "no loaded rule")"
+[[ "$quiet" -eq 0 ]] && ok "valid disabled id stays quiet" || fail "valid disabled id warned"
+
 summary

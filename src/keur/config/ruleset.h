@@ -24,6 +24,23 @@ namespace keur::config {
 [[nodiscard]] std::vector<Rule> filter_disabled(std::vector<Rule> rules,
                                                 const std::set<std::string>& disabled);
 
+/// A disabled id that matches no loaded rule although its family does (renamed
+/// or removed rule). The id may also name an external tool's rule (semgrep, ...),
+/// so an id is only reported when another loaded rule shares its family: the
+/// part before the first '-'. `similar` lists up to 3 loaded ids of that family.
+struct StaleDisabled {
+    std::string id;
+    std::vector<std::string> similar;
+};
+
+/// Find `[rules] disabled` ids that silently switch nothing off. Pure.
+/// A stale exception looks like a working one, so this is the control for it:
+/// keur renamed VAULT-WORK_APS to VAULT-WORK and the old exception kept
+/// "passing" while the new rule blocked commits.
+/// @id KEUR-DISABLED.stale
+[[nodiscard]] std::vector<StaleDisabled> stale_disabled(
+    const std::vector<Rule>& loaded, const std::set<std::string>& disabled);
+
 /// Keep only rules that gate at or below the project's maturity `level` (ADR-026):
 /// a rule is active when its maturity <= level. A rule with maturity 0 (unset)
 /// is treated as the default band `default_maturity` (3, defined). `level <= 0`

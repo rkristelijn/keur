@@ -7,6 +7,7 @@
 #include "config/ruleset.h"
 
 #include <fstream>
+#include <iostream>
 #include <set>
 #include <sstream>
 
@@ -26,6 +27,23 @@ std::vector<Rule> filter_disabled(std::vector<Rule> rules,
     for (auto& r : rules)
         if (!disabled.count(r.id)) kept.push_back(std::move(r));
     return kept;
+}
+
+std::vector<StaleDisabled> stale_disabled(const std::vector<Rule>& loaded,
+                                          const std::set<std::string>& disabled) {
+    auto family = [](const std::string& id) { return id.substr(0, id.find('-')); };
+    std::set<std::string> ids;
+    for (const auto& r : loaded) ids.insert(r.id);
+    std::vector<StaleDisabled> out;
+    for (const auto& d : disabled) {
+        if (ids.count(d)) continue;                        // matches a loaded rule
+        if (d.find('-') == std::string::npos) continue;    // no family: not a keur id shape
+        StaleDisabled s{d, {}};
+        for (const auto& id : ids)
+            if (family(id) == family(d) && s.similar.size() < 3) s.similar.push_back(id);
+        if (!s.similar.empty()) out.push_back(std::move(s));
+    }
+    return out;
 }
 
 std::vector<Rule> filter_by_maturity(std::vector<Rule> rules, int level,
@@ -224,6 +242,15 @@ std::vector<Rule> load_active_rules(std::set<std::string>* out_disabled) {
     }, repo_root, env.home);
 
     if (out_disabled) *out_disabled = disabled;
+    // A stale exception looks like a working one. Say so on stderr (stdout stays
+    // machine-readable for scan --format jsonl).
+    for (const auto& s : stale_disabled(rules, disabled)) {
+        std::string hint;
+        for (const auto& id : s.similar) hint += (hint.empty() ? "" : ", ") + id;
+        std::cerr << "keur: warning: [rules] disabled lists '" << s.id
+                  << "' but no loaded rule has that id (renamed or removed?). Similar: "
+                  << hint << "\n";
+    }
     auto kept = filter_disabled(std::move(rules), disabled);
 
     // 3. Difficulty resolution (DESIGN-DIFFRES): fold the config layer stack into
