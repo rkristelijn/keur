@@ -1763,6 +1763,52 @@ SCENARIO("[feature:rules] filter_disabled drops exactly the listed ids") {  // @
     CHECK(keur::config::filter_disabled(rules, {}).size() == 3);
 }
 
+SCENARIO("[feature:rules] vault homes: a vault is off in its home and enforced elsewhere") {  // @proves KEUR-VAULT-HOME
+    const std::string toml =
+        "[vaults.work]\nhome = [\"~/git/lab/aps/**\"]\n"
+        "[vaults.\"client-b\"]\nhome = [\n  \"~/git/lab/client-b\",\n  \"/srv/b/**\",\n]\n";
+    auto homes = keur::config::parse_vault_homes(toml);
+    REQUIRE(homes.size() == 2);
+    CHECK(homes["work"].count("~/git/lab/aps/**"));
+    CHECK(homes["client-b"].size() == 2);
+    CHECK(keur::config::vault_rule_id("work") == "VAULT-WORK");
+    CHECK(keur::config::vault_rule_id("gdpr_nl") == "VAULT-GDPR_NL");
+    const std::string h = "/home/u";
+    // inside work's home only the work vault is off; the client vault stays on
+    auto in_aps = keur::config::vault_home_disabled(homes, "/home/u/git/lab/aps/app", h);
+    CHECK(in_aps == std::set<std::string>{"VAULT-WORK"});
+    // inside a client home only that client vault is off
+    auto in_b = keur::config::vault_home_disabled(homes, "/home/u/git/lab/client-b", h);
+    CHECK(in_b == std::set<std::string>{"VAULT-CLIENT-B"});
+    // an unlisted path keeps every vault on (fail-safe)
+    CHECK(keur::config::vault_home_disabled(homes, "/home/u/git/hub/x", h).empty());
+    // a sibling that merely shares a name prefix is not inside the home
+    CHECK(keur::config::vault_home_disabled(homes, "/home/u/git/lab/aps-other", h).empty());
+}
+
+SCENARIO("[feature:rules] vault homes that overlap are reported") {  // @proves KEUR-VAULT-HOME
+    const std::string h = "/home/u";
+    auto clash = keur::config::vault_home_clashes(
+        keur::config::parse_vault_homes(
+            "[vaults.work]\nhome = [\"~/git/lab/**\"]\n"
+            "[vaults.personal]\nhome = [\"~/git/lab/me/**\"]\n"), h);
+    REQUIRE(clash.size() == 1);
+    CHECK(clash[0].vault_a == "personal");
+    CHECK(clash[0].vault_b == "work");
+    // identical homes clash too
+    CHECK(keur::config::vault_home_clashes(
+              keur::config::parse_vault_homes(
+                  "[vaults.a]\nhome = [\"~/x/**\"]\n[vaults.b]\nhome = [\"~/x\"]\n"), h).size() == 1);
+    // disjoint homes, and a vault overlapping itself, are fine
+    CHECK(keur::config::vault_home_clashes(
+              keur::config::parse_vault_homes(
+                  "[vaults.work]\nhome = [\"~/git/lab/**\"]\n"
+                  "[vaults.personal]\nhome = [\"~/git/hub/**\"]\n"), h).empty());
+    CHECK(keur::config::vault_home_clashes(
+              keur::config::parse_vault_homes(
+                  "[vaults.work]\nhome = [\"~/a/**\", \"~/a/b/**\"]\n"), h).empty());
+}
+
 SCENARIO("[feature:rules] stale_disabled flags ids that match nothing in a known family") {  // @proves KEUR-DISABLED.stale
     std::vector<keur::Rule> rules;
     keur::Rule a; a.id = "VAULT-WORK";    rules.push_back(a);
