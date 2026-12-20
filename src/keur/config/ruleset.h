@@ -35,7 +35,7 @@ struct StaleDisabled {
 
 /// Find `[rules] disabled` ids that silently switch nothing off. Pure.
 /// A stale exception looks like a working one, so this is the control for it:
-/// keur renamed VAULT-WORK_APS to VAULT-WORK and the old exception kept
+/// keur renamed VAULT-WORK_OLD to VAULT-WORK and the old exception kept
 /// "passing" while the new rule blocked commits.
 /// @id KEUR-DISABLED.stale
 [[nodiscard]] std::vector<StaleDisabled> stale_disabled(

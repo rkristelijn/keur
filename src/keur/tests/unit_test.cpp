@@ -1769,9 +1769,9 @@ SCENARIO("[feature:rules] stale_disabled flags ids that match nothing in a known
     keur::Rule b; b.id = "VAULT-GENERIC"; rules.push_back(b);
     keur::Rule c; c.id = "QUAL-001";      rules.push_back(c);
     // renamed rule: same family, id gone -> reported with the loaded siblings
-    auto stale = keur::config::stale_disabled(rules, {"VAULT-WORK_APS"});
+    auto stale = keur::config::stale_disabled(rules, {"VAULT-WORK_OLD"});
     REQUIRE(stale.size() == 1);
-    CHECK(stale[0].id == "VAULT-WORK_APS");
+    CHECK(stale[0].id == "VAULT-WORK_OLD");
     CHECK(stale[0].similar.size() == 2);
     // a loaded id, an external tool's id and an id without a family are all fine
     CHECK(keur::config::stale_disabled(rules, {"VAULT-WORK"}).empty());
