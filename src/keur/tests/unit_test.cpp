@@ -1807,6 +1807,26 @@ SCENARIO("[feature:rules] vault homes that overlap are reported") {  // @proves 
     CHECK(keur::config::vault_home_clashes(
               keur::config::parse_vault_homes(
                   "[vaults.work]\nhome = [\"~/a/**\", \"~/a/b/**\"]\n"), h).empty());
+    // a client vault declared inside the work vault: nesting is intended, no clash
+    const std::string nested =
+        "[vaults.work]\nhome = [\"~/git/lab/**\"]\n"
+        "[vaults.client-a]\ninside = \"work\"\nhome = [\"~/git/lab/clients/a/**\"]\n";
+    auto parents = keur::config::parse_vault_parents(nested);
+    CHECK(parents["client-a"] == "work");
+    CHECK(keur::config::vault_home_clashes(keur::config::parse_vault_homes(nested), h, parents).empty());
+    // ...but the same nesting without `inside`, or an equal home, still clashes
+    CHECK(keur::config::vault_home_clashes(keur::config::parse_vault_homes(nested), h).size() == 1);
+    const std::string equal =
+        "[vaults.work]\nhome = [\"~/git/lab/**\"]\n"
+        "[vaults.client-a]\ninside = \"work\"\nhome = [\"~/git/lab\"]\n";
+    CHECK(keur::config::vault_home_clashes(keur::config::parse_vault_homes(equal), h,
+                                           keur::config::parse_vault_parents(equal)).size() == 1);
+    // and `inside` naming another vault than the one it overlaps does not excuse it
+    const std::string wrong =
+        "[vaults.work]\nhome = [\"~/git/lab/**\"]\n[vaults.personal]\nhome = [\"~/git/hub/**\"]\n"
+        "[vaults.client-a]\ninside = \"personal\"\nhome = [\"~/git/lab/clients/a/**\"]\n";
+    CHECK(keur::config::vault_home_clashes(keur::config::parse_vault_homes(wrong), h,
+                                           keur::config::parse_vault_parents(wrong)).size() == 1);
 }
 
 SCENARIO("[feature:rules] stale_disabled flags ids that match nothing in a known family") {  // @proves KEUR-DISABLED.stale

@@ -280,8 +280,43 @@ bool prefix_contains(const std::string& a, const std::string& b) {
 
 }  // namespace
 
+std::map<std::string, std::string> parse_vault_parents(const std::string& toml_body) {
+    std::map<std::string, std::string> out;
+    std::string current;
+    size_t pos = 0;
+    while (pos < toml_body.size()) {
+        size_t nl = toml_body.find('\n', pos);
+        std::string t = trim(toml_body.substr(pos, nl == std::string::npos ? std::string::npos : nl - pos));
+        pos = (nl == std::string::npos) ? toml_body.size() : nl + 1;
+        if (t.empty() || t[0] == '#') continue;
+        if (t.front() == '[' && t.back() == ']') {
+            std::string inner = trim(t.substr(1, t.size() - 2));
+            current.clear();
+            if (inner.rfind("vaults.", 0) == 0) {
+                current = trim(inner.substr(7));
+                if (current.size() >= 2 && (current.front() == '"' || current.front() == '\''))
+                    current = current.substr(1, current.size() - 2);
+            }
+            continue;
+        }
+        auto eq = t.find('=');
+        if (current.empty() || eq == std::string::npos || trim(t.substr(0, eq)) != "inside") continue;
+        std::set<std::string> v;
+        collect_quoted(t.substr(eq + 1), v);
+        if (!v.empty()) out[current] = *v.begin();
+    }
+    return out;
+}
+
 std::vector<VaultHomeClash> vault_home_clashes(const VaultHomes& homes,
-                                               const std::string& home) {
+                                               const std::string& home,
+                                               const std::map<std::string, std::string>& parents) {
+    // `child` declared inside `parent`, and the child's prefix lies strictly within the parent's.
+    auto intended = [&parents](const std::string& child, const std::string& pc,
+                               const std::string& parent, const std::string& pp) {
+        auto it = parents.find(child);
+        return it != parents.end() && it->second == parent && pc != pp && prefix_contains(pp, pc);
+    };
     std::vector<VaultHomeClash> out;
     for (auto a = homes.begin(); a != homes.end(); ++a)
         for (auto b = std::next(a); b != homes.end(); ++b)
@@ -289,8 +324,10 @@ std::vector<VaultHomeClash> vault_home_clashes(const VaultHomes& homes,
                 for (const auto& gb : b->second) {
                     std::string pa = home_prefix(ga, home), pb = home_prefix(gb, home);
                     if (pa.empty() || pb.empty()) continue;
-                    if (prefix_contains(pa, pb) || prefix_contains(pb, pa))
-                        out.push_back({a->first, ga, b->first, gb});
+                    if (!prefix_contains(pa, pb) && !prefix_contains(pb, pa)) continue;
+                    if (intended(a->first, pa, b->first, pb) || intended(b->first, pb, a->first, pa))
+                        continue;
+                    out.push_back({a->first, ga, b->first, gb});
                 }
     return out;
 }

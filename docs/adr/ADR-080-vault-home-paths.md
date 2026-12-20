@@ -57,6 +57,26 @@ vaults' terms are allowed in the overlap and they stop keeping each other out. k
 `keur: warning: vault homes overlap: ...` on stderr for each pair. It does not guess a winner and
 it does not change the result, so the effect of the configuration stays visible and predictable.
 
+### Intended nesting: `inside`
+
+A client's repositories often live inside the employer's work tree. There the employer's terms
+are fine, but the client's terms must not leak into the employer's other repositories. A vault
+declares that nesting explicitly:
+
+```toml
+[vaults.work]
+home = ["~/git/lab/**"]
+
+[vaults.client-a]                # rule VAULT-CLIENT-A
+inside = "work"
+home = ["~/git/lab/clients/client-a/**"]
+```
+
+A home of `client-a` that lies strictly within a home of `work` is then not reported. In that
+subtree both vaults are off; everywhere else in `work` the client vault stays on. An equal home,
+nesting the other way round, or `inside` naming a different vault still warns. Use code names for
+client vaults (`client-a`): the vault name appears in config, rule ids and warnings.
+
 A vault with a home but no loaded rule `VAULT-<NAME>` also warns, which catches a renamed
 vault or a typo.
 

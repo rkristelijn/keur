@@ -109,8 +109,16 @@ struct VaultHomeClash {
 
 /// Find overlapping homes across different vaults: equal paths, or one path
 /// containing the other. `~/` is expanded with `home`. Pure.
-[[nodiscard]] std::vector<VaultHomeClash> vault_home_clashes(const VaultHomes& homes,
-                                                             const std::string& home);
+/// `parents` maps a vault to the vault it is declared `inside` (for example a
+/// client vault inside the employer's work vault). A home of such a vault that
+/// lies strictly within its parent's home is intended nesting and not a clash.
+/// Equal homes, and nesting the other way round, still clash.
+[[nodiscard]] std::vector<VaultHomeClash> vault_home_clashes(
+    const VaultHomes& homes, const std::string& home,
+    const std::map<std::string, std::string>& parents = {});
+
+/// Parse `inside = "<vault>"` from every `[vaults.<name>]` section: name -> parent. Pure.
+[[nodiscard]] std::map<std::string, std::string> parse_vault_parents(const std::string& toml_body);
 
 /// Union of `[vaults.*] home` across every existing config layer. Same
 /// injected-read shape as resolve_disabled.

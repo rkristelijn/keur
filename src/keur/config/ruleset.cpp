@@ -259,7 +259,12 @@ std::vector<Rule> load_active_rules(std::set<std::string>* out_disabled) {
             return rr.ok ? rr.content : std::string();
         };
         const VaultHomes homes = resolve_vault_homes(layers, read);
-        for (const auto& c : vault_home_clashes(homes, env.home))
+        std::map<std::string, std::string> parents;
+        for (const auto& ly : layers)
+            if (ly.exists && !ly.path.empty())
+                for (const auto& [child, parent] : parse_vault_parents(read(ly.path)))
+                    parents[child] = parent;  // a later (more specific) layer wins
+        for (const auto& c : vault_home_clashes(homes, env.home, parents))
             std::cerr << "keur: warning: vault homes overlap: '" << c.vault_a << "' home "
                       << c.glob_a << " and '" << c.vault_b << "' home " << c.glob_b
                       << ". In the overlap both vaults' terms are allowed, so they no longer"

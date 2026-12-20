@@ -62,4 +62,14 @@ home = [\"$tmp/hub/**\"]
 run "$tmp/org-a/app" "$toml" >/dev/null
 grep -q "overlap" "$tmp/err" && fail "disjoint homes warned" || ok "disjoint vault homes stay quiet"
 
+# a vault declared inside another (client inside work) nests without a warning
+toml="[vaults.acme]
+home = [\"$tmp/org-a/**\"]
+[vaults.other]
+inside = \"acme\"
+home = [\"$tmp/org-a/app\"]
+"
+run "$tmp/org-a/app" "$toml" >/dev/null
+grep -q "overlap" "$tmp/err" && fail "declared nesting warned" || ok "declared nesting (inside) stays quiet"
+
 summary
