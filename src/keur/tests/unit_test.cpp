@@ -1765,25 +1765,25 @@ SCENARIO("[feature:rules] filter_disabled drops exactly the listed ids") {  // @
 
 SCENARIO("[feature:rules] vault homes: a vault is off in its home and enforced elsewhere") {  // @proves KEUR-VAULT-HOME
     const std::string toml =
-        "[vaults.work]\nhome = [\"~/git/lab/aps/**\"]\n"
+        "[vaults.work]\nhome = [\"~/git/lab/org-a/**\"]\n"
         "[vaults.\"client-b\"]\nhome = [\n  \"~/git/lab/client-b\",\n  \"/srv/b/**\",\n]\n";
     auto homes = keur::config::parse_vault_homes(toml);
     REQUIRE(homes.size() == 2);
-    CHECK(homes["work"].count("~/git/lab/aps/**"));
+    CHECK(homes["work"].count("~/git/lab/org-a/**"));
     CHECK(homes["client-b"].size() == 2);
     CHECK(keur::config::vault_rule_id("work") == "VAULT-WORK");
     CHECK(keur::config::vault_rule_id("gdpr_nl") == "VAULT-GDPR_NL");
     const std::string h = "/home/u";
     // inside work's home only the work vault is off; the client vault stays on
-    auto in_aps = keur::config::vault_home_disabled(homes, "/home/u/git/lab/aps/app", h);
-    CHECK(in_aps == std::set<std::string>{"VAULT-WORK"});
+    auto in_org_a = keur::config::vault_home_disabled(homes, "/home/u/git/lab/org-a/app", h);
+    CHECK(in_org_a == std::set<std::string>{"VAULT-WORK"});
     // inside a client home only that client vault is off
     auto in_b = keur::config::vault_home_disabled(homes, "/home/u/git/lab/client-b", h);
     CHECK(in_b == std::set<std::string>{"VAULT-CLIENT-B"});
     // an unlisted path keeps every vault on (fail-safe)
     CHECK(keur::config::vault_home_disabled(homes, "/home/u/git/hub/x", h).empty());
     // a sibling that merely shares a name prefix is not inside the home
-    CHECK(keur::config::vault_home_disabled(homes, "/home/u/git/lab/aps-other", h).empty());
+    CHECK(keur::config::vault_home_disabled(homes, "/home/u/git/lab/org-a-other", h).empty());
 }
 
 SCENARIO("[feature:rules] vault homes that overlap are reported") {  // @proves KEUR-VAULT-HOME

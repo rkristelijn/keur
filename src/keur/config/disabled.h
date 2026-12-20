@@ -78,7 +78,7 @@ namespace keur::config {
 /// Vault homes: where each PII vault's own terms are allowed.
 ///
 ///     [vaults.work]                  # rule VAULT-WORK
-///     home = ["~/git/lab/aps/**"]    # the vault's terms are allowed in these repos
+///     home = ["~/git/lab/org-a/**"]    # the vault's terms are allowed in these repos
 ///     [vaults.client-b]              # rule VAULT-CLIENT-B
 ///     home = ["~/git/lab/client-b/**"]
 ///

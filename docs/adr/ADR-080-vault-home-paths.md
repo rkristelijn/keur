@@ -20,7 +20,7 @@ That works, but it is written from the wrong side for vaults:
 - The user thinks "where do these terms belong", the config says "where is this rule off".
 - With several clients every vault needs its own scope block, and nothing relates them.
 - Nothing notices when the blocks are wrong. A machine ran for weeks with a scope that
-  disabled `VAULT-WORK_APS`, an id that no longer existed, while `VAULT-WORK` kept blocking.
+  disabled `VAULT-WORK_OLD`, an id that no longer existed, while `VAULT-WORK` kept blocking.
 - The default for the personal vault was "on everywhere", so it fired in nearly every
   personal repo (33 of 40 repos under the personal tree), which trained people to bypass the gate.
 
@@ -32,7 +32,7 @@ the vault is enforced.
 ```toml
 # ~/.config/keur/keur.toml (global, one machine)
 [vaults.work]                    # rule VAULT-WORK
-home = ["~/git/lab/aps/**"]
+home = ["~/git/lab/org-a/**"]
 
 [vaults.client-b]                # rule VAULT-CLIENT-B
 home = ["~/git/lab/client-b/**"]
