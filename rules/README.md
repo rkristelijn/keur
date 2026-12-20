@@ -17,6 +17,10 @@ src/rules/        <- the rule ENGINE (C++: rule_engine.cpp, reads .rule files)
 - `quality/` maintainability norms (e.g. KEUR-QUAL-003..006: `[[` over `[`,
   max nesting depth, max file lines, max dir units).
 - `inclusivity/` inclusive-language rules.
+- `dotfiles/` advisory rules for dotfiles repositories (DOT-001..005): hardcoded home paths,
+  literal secret exports, machine-state dumps, forced symlinks and `.git/hooks` writes in
+  installers. A rule works per file, so a dotfiles repo is recognised by the file names the
+  rules target (`zshrc`, `gitconfig`, `install.sh`, ...). Other repos stay silent.
 - `keur-internal/` keur's own architecture controls that keep the codebase
   honest:
   - `KEUR-ARCH-001..004` — I/O only in adapters, namespace matches directory.
