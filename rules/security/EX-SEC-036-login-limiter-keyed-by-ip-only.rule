@@ -1,0 +1,20 @@
+# A rate limiter whose key is only the client IP (CWE-307). On a login route this stops one
+# host, but not a botnet or a shared NAT trying one account; failures must be counted per
+# account as well. Advisory: an IP-only limiter is fine for generic API throttling.
+# Catalogue D06-002; mestjs fixtures/catalogue/D06-002.
+id: EX-SEC-036
+title: Login rate limiter keyed by IP only
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+  content_contains: login
+patterns:
+  - regex: \bkeyGenerator\s*:\s*\(?\s*\w+\s*(?::\s*\w+\s*)?\)?\s*=>\s*\w+\s*\.\s*ip\s*(?:[,}]|$)
+    message: "The login limiter is keyed by IP only, so attempts against one account from many IPs are not limited (CWE-307). Key by account and IP."
+fix: "keyGenerator: (req) => `${req.body.user}:${req.ip}` (and count failures per account)."

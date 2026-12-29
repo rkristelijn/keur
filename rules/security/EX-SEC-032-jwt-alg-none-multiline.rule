@@ -1,0 +1,21 @@
+# 'none' in a JWT algorithms list that spans several lines (CWE-347). BE-SEC-020 reads one
+# line, so it sees the one-line form only; this rule needs a line break inside the [ ]. With
+# 'none' accepted, a token with alg none and no signature passes jwt.verify.
+# Catalogue D06-084; mestjs fixtures/catalogue/D06-084.
+id: EX-SEC-032
+title: JWT algorithms list over several lines accepts none
+category: security
+severity: critical
+engine: multiline
+action: warn
+confidence: 0.8
+within: window
+window: 6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+patterns:
+  - regex: \balgorithms\s*:\s*\[[^\]]*\n[^\]]*['"]none['"]
+    message: "The JWT algorithms list accepts 'none', so an unsigned token passes verification (CWE-347). List only the algorithms you sign with."
+fix: "Remove 'none'; pass algorithms: ['RS256'] (or the one you use)."
