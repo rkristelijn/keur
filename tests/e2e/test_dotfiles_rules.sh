@@ -46,6 +46,10 @@ expect silent DOT-001 "tilde in gitconfig"         gitconfig '	hooksPath = ~/.co
 expect silent DOT-001 "same text in a source file" main.py   'p = "/home/someone/x"'
 expect silent DOT-001 "commented line in zshrc"    zshrc     '# export PATH="/home/someone/bin:$PATH"'
 expect silent DOT-001 "CI script with runner home" build.sh  'cd /home/runner/work/project'
+expect silent DOT-001 "CI script in .bash"         build.bash 'cd /home/runner/work/project'
+expect fire   DOT-001 "zsh config fragment"        aliases.zsh 'alias nb="cd /Users/someone/notes"'
+expect silent DOT-001 "inline comment in zshrc"    zshrc     'echo ok # export PATH="/home/someone/bin"'
+expect fire   DOT-001 "comment after the path"     zshrc     'export PATH="/home/someone/bin:$PATH" # personal bin'
 
 # DOT-002: literal secret exported from an rc file.
 expect fire   DOT-002 "literal token"              zshrc     'export GITHUB_TOKEN=abcd1234efgh5678'
@@ -55,6 +59,7 @@ expect silent DOT-002 "token read from keychain"   zshrc     'export GITHUB_TOKE
 expect silent DOT-002 "quoted variable reference"  zshrc     'export GITHUB_TOKEN="${GH_TOKEN_FROM_VAULT}"'
 expect silent DOT-002 "non-secret export"          zshrc     'export EDITOR=nvim'
 expect silent DOT-002 "commented line in zshrc"    zshrc     '# export GITHUB_TOKEN=abcd1234efgh5678'
+expect silent DOT-002 "inline comment in zshrc"    zshrc     'echo ok # export GITHUB_TOKEN=abcd1234efgh5678'
 
 # DOT-003: machine state dumps.
 expect fire   DOT-003 "dconf dump"                 dconf-dump.ini '[org/gnome]'
@@ -67,6 +72,8 @@ expect silent DOT-004 "ln -s with backup first"    install.sh 'ln -s "$SRC" "$DS
 expect silent DOT-004 "ln -sfb --backup"           install.sh 'ln -sfb --backup=numbered "$SRC" "$DST"'
 expect silent DOT-004 "ln -sf in an app script"    deploy.sh  'ln -sf a b'
 expect silent DOT-004 "commented line in install"  install    '# ln -sf "$SRC" "$DST"'
+expect silent DOT-004 "ln -sfb without --backup"   install.sh 'ln -sfb "$SRC" "$DST"'
+expect silent DOT-004 "inline comment in install"  install    'echo link # ln -sf "$SRC" "$DST"'
 
 # DOT-005: hook written into .git/hooks.
 expect fire   DOT-005 "install into .git/hooks"    install.sh 'cp pre-commit .git/hooks/pre-commit'
@@ -74,6 +81,7 @@ expect fire   DOT-005 "redirect into .git/hooks"   install.sh 'printf "%s\n" "#!
 expect silent DOT-005 "no hook path"               install.sh 'echo done'
 expect silent DOT-005 "only inspects the dir"      install.sh 'test -d .git/hooks/ && echo hooks-found'
 expect silent DOT-005 "commented line in Makefile" Makefile   '# cp pre-commit .git/hooks/pre-commit'
+expect silent DOT-005 "inline comment in Makefile" Makefile   '	echo hooks # cp pre-commit .git/hooks/pre-commit'
 
 rm -f "$WORK.err"
 summary
