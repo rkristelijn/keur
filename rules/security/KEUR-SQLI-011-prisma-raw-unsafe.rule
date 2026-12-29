@@ -1,0 +1,26 @@
+# Prisma raw SQL outside the tagged template (CWE-89). $queryRaw`...${v}` is safe: Prisma turns
+# each ${} into a bound parameter. The unsafe forms are: $queryRawUnsafe / $executeRawUnsafe with
+# a variable, an interpolated template or a + concatenation; $queryRaw / $executeRaw CALLED as a
+# function with an array or a variable (a faked TemplateStringsArray skips the binding); and
+# Prisma.raw() with a built string. Not matched: Unsafe calls with a string literal plus $1
+# parameters (the documented safe use), the tagged-template form.
+# Catalogue D01-006, D01-013; mestjs fixtures/catalogue/D01-006, D01-013.
+id: KEUR-SQLI-011
+title: Prisma raw query built from a string instead of a tagged template
+category: sqli
+severity: critical
+engine: pattern
+action: warn
+confidence: 0.75
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+patterns:
+  - regex: \$(?:query|execute)RawUnsafe\s*\(\s*(?:[A-Za-z_$]|`[^`]*\$\{|"[^"\n]*"\s*\+|'[^'\n]*'\s*\+)
+    message: "$queryRawUnsafe/$executeRawUnsafe gets a built or variable SQL string, so request data can change the query (CWE-89). Use the $queryRaw tagged template, or a literal with $1 parameters."
+  - regex: \$(?:query|execute)Raw\s*\(\s*(?:\[|[A-Za-z_$])
+    message: "$queryRaw/$executeRaw is called as a function with an array or a variable, which skips Prisma's parameter binding (CWE-89). Use the tagged template $queryRaw`... ${value}`."
+  - regex: \bPrisma\s*\.\s*raw\s*\(\s*(?:[A-Za-z_$]|`[^`]*\$\{|"[^"\n]*"\s*\+|'[^'\n]*'\s*\+)
+    message: "Prisma.raw() inserts its argument as SQL without escaping; a built or variable string lets request data change the query (CWE-89). Use Prisma.sql`...${value}`."
+fix: "Use the tagged template: prisma.$queryRaw`SELECT * FROM users WHERE name = ${name}` (or Prisma.sql), never string building."

@@ -1,0 +1,22 @@
+# A nodemailer sendMail header field (from, to, cc, bcc, subject) is taken straight from the
+# request (CWE-93). CR LF in the value can add headers or recipients, and a request-chosen
+# from/to turns the endpoint into an open mail relay. Not matched: replyTo with the user's
+# address (parsed as an address list), values read into a variable and checked first (needs
+# data flow), the body text fields.
+# Catalogue D02-067; mestjs fixtures/catalogue/D02-067.
+id: KEUR-NODE-024
+title: Mail header field taken straight from the request
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+  content_contains: sendMail
+patterns:
+  - regex: \bsendMail\s*\(\s*\{[^}]*\b(?:from|to|cc|bcc|subject)\s*:\s*req\.(?:body|query|params|headers)\b
+    message: "sendMail takes a header field (from/to/cc/bcc/subject) straight from the request; CR LF can add headers or recipients and a chosen recipient makes an open relay (CWE-93). Use fixed addresses and reject CR/LF in the subject."
+fix: "Use fixed from/to addresses, put the user's address in replyTo, and reject values with \\r or \\n."

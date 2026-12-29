@@ -1,0 +1,22 @@
+# The HTTP TRACE (or TRACK) method is enabled or advertised (CWE-693). TRACE echoes the request,
+# including cookies and auth headers, which helps cross-site tracing; few apps need it. Flags an
+# app.trace route and an Allow header that lists TRACE/TRACK. Not matched: CORS methods lists
+# (WEB-SEC-280 covers those), Allow headers with only the methods the route serves.
+# Catalogue D05-066; mestjs fixtures/catalogue/D05-066.
+id: KEUR-NODE-027
+title: HTTP TRACE method enabled or advertised
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+patterns:
+  - regex: \b(?:app|router|server|fastify)\s*\.\s*trace\s*\(\s*['"`/]
+    message: "A TRACE route is registered; TRACE echoes the request including cookies and auth headers (CWE-693). Remove it."
+  - regex: (?i)['"]allow['"]\s*,\s*['"][^'"]*\b(?:TRACE|TRACK)\b
+    message: "The Allow header advertises TRACE/TRACK; only list the methods the route serves (CWE-693)."
+fix: "Remove TRACE routes and list only the needed methods in Allow."
