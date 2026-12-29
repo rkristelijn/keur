@@ -1252,7 +1252,7 @@ SCENARIO("[feature:rule-engine] KEUR-QUAL-007 blocks committed conflict markers"
 SCENARIO("[feature:rule-engine] multiline window fires within N lines, not beyond") {  // @proves engine-multiline
     // RE2 matches one line at a time; the window engine joins a sliding window of
     // `window` lines so a pattern can span them — but STAYS bounded to the window
-    // (no file-wide .*) and reports the window's START line. @see engine-multiline
+    // (no file-wide .*). @see engine-multiline
     std::string dir = create_temp_dir();
     REQUIRE(!dir.empty());
     write_file(dir + "/ML.rule",
@@ -1270,7 +1270,7 @@ SCENARIO("[feature:rule-engine] multiline window fires within N lines, not beyon
     int hits_near = 0, line = 0;
     for (auto& f : f1) if (f.rule_id == "ML-1") { hits_near++; line = f.line; }
     CHECK(hits_near == 1);   // fires once for the window
-    CHECK(line == 1);        // reports the window START line, not the joined blob
+    CHECK(line == 1);        // match starts on line 1 = reported line
 
     // beyond the window: assign on line 1, use on line 5 → span > 3 lines → no finding
     std::string far = dir + "/far.py";
@@ -1278,6 +1278,36 @@ SCENARIO("[feature:rule-engine] multiline window fires within N lines, not beyon
     auto f2 = keur::rules_scan_files(rules, {far});
     int hits_far = 0; for (auto& f : f2) if (f.rule_id == "ML-1") hits_far++;
     CHECK(hits_far == 0);    // the window (3 lines) never spans line 1..5
+    cleanup_dir(dir);
+}
+
+SCENARIO("[feature:rule-engine] multiline reports the match line and finds a second span in the same window") {  // @proves engine-multiline
+    // A sliding window first contains a match up to window-1 lines before the
+    // match begins, so the finding must carry the line where the MATCH starts.
+    // After a hit the scan resumes after the match's last line, not after the
+    // whole window, so a second call a few lines later is not skipped.
+    std::string dir = create_temp_dir();
+    REQUIRE(!dir.empty());
+    write_file(dir + "/ML.rule",
+        "id: ML-2\ntitle: fetch then json\ncategory: security\nseverity: info\n"
+        "engine: multiline\nwithin: window\nwindow: 8\n"
+        "target:\n  extensions: .ts\n"
+        "patterns:\n  - regex: fetch\\([^)]*\\)[\\s\\S]{0,40}?\\.json\\(\n");
+    auto rules = keur::rules_load(dir);
+    REQUIRE(!rules.empty());
+
+    // first call on line 4, second on line 6: both inside one 8-line window
+    std::string f = dir + "/two.ts";
+    write_file(f, "const a = 1;\nconst b = 2;\nconst c = 3;\n"
+                  "const r1 = await fetch(u1).then(r => r.json());\n"
+                  "const d = 4;\n"
+                  "const r2 = await fetch(u2).then(r => r.json());\n");
+    auto found = keur::rules_scan_files(rules, {f});
+    std::vector<int> lines;
+    for (auto& x : found) if (x.rule_id == "ML-2") lines.push_back(x.line);
+    REQUIRE(lines.size() == 2);   // the second span is not hidden by the first window
+    CHECK(lines[0] == 4);         // the match line, not window start line 1
+    CHECK(lines[1] == 6);
     cleanup_dir(dir);
 }
 
