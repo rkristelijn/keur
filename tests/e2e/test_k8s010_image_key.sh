@@ -14,29 +14,38 @@ BINARY="$(resolve_binary "${1:-}")"
 
 echo "==> test_k8s010_image_key ($BINARY)"
 
-# Only this rule, so other rules cannot add or hide findings.
+# Only this rule, so other rules cannot add or hide findings. KEUR_HOME points at the temp
+# dir so the copied rule loads first (the first rule with an id wins, and built-in rules load
+# before KEUR_RULES_DIRS); HOME and XDG_CONFIG_HOME are isolated so a user config cannot
+# disable the rule or change the level.
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/rules" "$tmp/bad" "$tmp/good"
+mkdir -p "$tmp/rules" "$tmp/bad" "$tmp/good" "$tmp/home" "$tmp/xdg"
 cp "$(repo_root)/rules/security/K8S-010-latest-tag.rule" "$tmp/rules/"
 
 # --- true positives: each must fire -------------------------------------------
 printf 'job:\n  image: nginx\n'          > "$tmp/bad/no-tag.yml"
 printf 'job:\n  image: nginx:latest\n'   > "$tmp/bad/latest.yml"
 printf 'services:\n  - image: redis\n'  > "$tmp/bad/list-item.yml"
+printf 'spec:\n  containers: [{image: nginx:latest, name: web}]\n' > "$tmp/bad/flow-latest.yml"
+printf 'spec:\n  containers: [{name: web, image: nginx}]\n'        > "$tmp/bad/flow-no-tag.yml"
 
 # --- must stay silent ---------------------------------------------------------
 printf 'job:\n  image: nginx:1.25.3\n  extensions:\n    - .aws:image:docker\n    - .aws:image:terragrunt\n' \
   > "$tmp/good/extension-names.yml"
 printf '.x:\n  image:\n    name: foo:1.2\n' > "$tmp/good/nested-pinned.yml"
+printf 'spec:\n  containers: [{image: nginx:1.25.3, name: web}]\n' > "$tmp/good/flow-pinned.yml"
 
-scan_count() { KEUR_RULES_DIRS="$tmp/rules" "$BINARY" scan "$1" 2>/dev/null | grep -c 'K8S-010'; }
+scan_count() {
+  HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/xdg" KEUR_HOME="$tmp" KEUR_RULES_DIRS="$tmp/rules" \
+    "$BINARY" scan "$1" 2>/dev/null | grep -c 'K8S-010'
+}
 
-for f in no-tag latest list-item; do
+for f in no-tag latest list-item flow-latest flow-no-tag; do
   n="$(scan_count "$tmp/bad/$f.yml")"
   [[ "$n" -ge 1 ]] && ok "K8S-010 fires on $f" || fail "K8S-010 did NOT fire on $f"
 done
 
-for f in extension-names nested-pinned; do
+for f in extension-names nested-pinned flow-pinned; do
   n="$(scan_count "$tmp/good/$f.yml")"
   [[ "$n" -eq 0 ]] && ok "K8S-010 silent on $f" || fail "K8S-010 false positive on $f ($n)"
 done
