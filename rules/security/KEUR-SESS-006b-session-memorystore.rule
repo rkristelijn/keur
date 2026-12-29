@@ -1,0 +1,17 @@
+# express-session MemoryStore chosen explicitly (CWE-613). See KEUR-SESS-006.
+# Catalogue D06-067; mestjs fixtures/catalogue/D06-067.
+id: KEUR-SESS-006b
+title: express-session MemoryStore used as the session store
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+patterns:
+  - regex: \bnew\s+(?:session\.|expressSession\.)?MemoryStore\s*\(
+    message: "MemoryStore is not for production: it leaks memory, loses sessions on restart and is not shared between instances (CWE-613)."
+fix: "Use a shared store (connect-redis, connect-pg-simple, connect-mongo)."

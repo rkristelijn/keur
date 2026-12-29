@@ -1,0 +1,21 @@
+# Express trust proxy set to true (or Fastify trustProxy: true) trusts every X-Forwarded-For
+# value, so a client can choose its own IP for rate limits, allowlists and logs (CWE-348).
+# A hop count, 'loopback' or an address range is the safe form.
+# Catalogue D05-073; mestjs fixtures/catalogue/D05-073.
+id: EX-SEC-031
+title: trust proxy set to true (every forwarded header trusted)
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.8
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+patterns:
+  - regex: \.set\s*\(\s*['"]trust proxy['"]\s*,\s*true\s*\)|\.enable\s*\(\s*['"]trust proxy['"]\s*\)
+    message: "trust proxy is true, so Express trusts every X-Forwarded-For hop and req.ip is chosen by the client; rate limits and IP allowlists can be bypassed (CWE-348)."
+  - regex: \btrustProxy\s*:\s*true\b
+    message: "Fastify trustProxy: true trusts every forwarded header, so request.ip is chosen by the client (CWE-348)."
+fix: "Set the exact number of proxy hops (app.set('trust proxy', 1)), 'loopback', or the proxy address range."

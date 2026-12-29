@@ -1,0 +1,20 @@
+# A route body JSON schema with additionalProperties: true (CWE-915). Fastify, ajv middleware and
+# OpenAPI-driven validators accept every extra property. Matched under a body: key within a
+# 12-line window. Catalogue D02-054; mestjs fixtures/catalogue/D02-054.
+id: KEUR-NODE-022c
+title: Request body JSON schema allows additional properties
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 12
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?s)\bbody\s*:\s*\{[^;]{0,600}?\badditionalProperties\s*:\s*true\b
+    message: "The request body schema has additionalProperties: true, so any extra property passes validation (CWE-915)."
+fix: "Set additionalProperties: false on request body schemas."

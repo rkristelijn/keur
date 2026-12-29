@@ -1,0 +1,22 @@
+# multer({ ... }) without limits accepts uploads of any size, count and field number
+# (CWE-770, CWE-400). Block scope: the options must contain limits. Options passed as a variable
+# are not checked. EX-SEC-030b covers multer() with no options at all.
+# Catalogue D10-008; mestjs fixtures/catalogue/D10-008.
+id: EX-SEC-030
+title: multer upload middleware without limits
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.7
+skip_comments: true
+skip_strings: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+  content_contains: multer
+patterns:
+  - regex: \bmulter\s*\(\s*\{
+    message: "multer({ ... }) sets no limits, so a client can upload files of any size and number and exhaust disk or memory (CWE-770)."
+block_inner: \blimits\s*:
+fix: "Set limits: { fileSize, files, fields, parts } to what the route needs."

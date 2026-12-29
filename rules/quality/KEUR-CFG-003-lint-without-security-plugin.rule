@@ -1,0 +1,25 @@
+# ESLint configuration without a security plugin (CWE-1068). JavaScript has no compiler that
+# catches eval, unsafe regexes, child_process with input or unsanitized DOM sinks; the security
+# plugins do. Accepted: eslint-plugin-security, eslint-plugin-no-unsanitized,
+# @microsoft/eslint-plugin-sdl. A config that only mentions a plugin in a comment is flagged.
+# Delegation:
+# A config that loads a parent config by a ../ path (require('../../eslint.config.cjs'),
+# extends: '../.eslintrc') delegates to that parent and is not flagged; the parent is checked.
+# A local ./ import (a repo plugin such as ./libs/eslint-rules) does not count. Legacy
+# .eslintrc files are KEUR-CFG-003b.
+# Catalogue D10-137; mestjs fixtures/catalogue/D10-137.
+id: KEUR-CFG-003
+title: ESLint flat config without a security plugin
+category: security
+severity: info
+engine: absence
+action: advisory
+confidence: 0.5
+skip_comments: true
+target:
+  filenames: eslint.config.js eslint.config.mjs eslint.config.cjs eslint.config.ts
+  exclude_paths: node_modules/ dist/ build/
+patterns:
+  - regex: (?:require\s*\(\s*|from\s+|import\s*\(\s*|extends["']?\s*:\s*\[?\s*)["']\.\./[^"']*(?:eslint|lint)[^"']*["']|eslint-plugin-(?:security|no-unsanitized)|@microsoft/eslint-plugin-sdl|plugin:(?:security|no-unsanitized|@microsoft/sdl)/|['"](?:security|no-unsanitized)['"]\s*[:,\]]
+    message: "This ESLint config loads no security plugin, so eval, unsafe regexes, child_process with input and unsanitized DOM sinks are not reported (CWE-1068)."
+fix: "Add eslint-plugin-security (and eslint-plugin-no-unsanitized for browser code) to the config at error level."

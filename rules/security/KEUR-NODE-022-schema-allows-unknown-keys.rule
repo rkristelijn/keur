@@ -1,0 +1,29 @@
+# A loose zod schema applied to the request body (CWE-915). .passthrough(), .catchall(any) and
+# z.looseObject keep fields the schema does not name, such as role or isAdmin, so the parsed
+# body still mass-assigns into the entity.
+# Matched only when, within a 15-line window, a loose zod schema is followed by a parse of
+# req.body / request.body. A loose schema for external data (webhook events, API responses) is a
+# normal choice and is not matched. A request schema defined in another file, or far from its
+# parse, is an accepted false negative: that needs data flow (AI review or a SAST taint rule).
+# Measured on 122 real repositories: a version keyed on schema names (Body, Input, Request ...)
+# flagged 6 lines, all loose parsing of response bodies and webhooks.
+# Joi is KEUR-NODE-022b, JSON schema route bodies KEUR-NODE-022c (the multiline engine reads
+# only the first pattern, so each shape is its own rule).
+# Catalogue D02-054; mestjs fixtures/catalogue/D02-054.
+id: KEUR-NODE-022
+title: Loose zod schema (passthrough, catchall, looseObject) parses the request body
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 15
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?s)\bz\s*\.\s*(?:looseObject\s*\(|object\s*\([^;]{0,800}?\)\s*\.\s*(?:passthrough\s*\(\s*\)|catchall\s*\(\s*z\s*\.\s*(?:any|unknown)\s*\(\s*\)\s*\)))[\s\S]{0,800}?\.(?:safeParse|parse|parseAsync|safeParseAsync)\s*\(\s*(?:req|request|ctx\.request)\.body\b
+    message: "A loose zod schema (passthrough, catchall, looseObject) parses the request body, so fields it does not name, such as role, survive validation (CWE-915)."
+fix: "Use .strict() or z.strictObject for request input, or the default (strip) z.object."

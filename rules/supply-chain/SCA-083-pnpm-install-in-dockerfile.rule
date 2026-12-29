@@ -1,0 +1,20 @@
+# pnpm install in a Dockerfile without --frozen-lockfile (CWE-829). pnpm turns the lockfile
+# strict by itself when the CI environment variable is set, which CI runners do but a docker
+# build does not. A named package install (`pnpm add`, `pnpm i -g x`) is not matched.
+# Catalogue D11-036; mestjs fixtures/catalogue/D11-036.
+id: SCA-083
+title: pnpm install in a Dockerfile without --frozen-lockfile
+category: supply-chain
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  filenames: Dockerfile
+  extensions: .dockerfile
+patterns:
+  - regex: \bpnpm\s+(?:install|i)(?:\s+--?[\w-]+(?:=\S+)?)*\s*(?:$|&&|;|\|)
+    exclude: --frozen-lockfile
+    message: "pnpm install in a docker build is not lockfile-strict (the CI variable is not set there), so it can install unreviewed versions (CWE-829)."
+fix: "Use pnpm install --frozen-lockfile (or pnpm fetch plus pnpm install --offline --frozen-lockfile)."

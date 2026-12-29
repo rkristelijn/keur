@@ -1,0 +1,17 @@
+# multer() with no options: memory storage and no limits (CWE-770). See EX-SEC-030.
+# Catalogue D10-008; mestjs fixtures/catalogue/D10-008.
+id: EX-SEC-030b
+title: multer() called without options (no limits, memory storage)
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+patterns:
+  - regex: \bmulter\s*\(\s*\)
+    message: "multer() without options keeps every upload in memory with no size or count limit (CWE-770)."
+fix: "multer({ storage, limits: { fileSize, files, fields } })."

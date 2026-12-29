@@ -1,0 +1,25 @@
+# express-session without a cookie name keeps the default connect.sid, which tells an attacker
+# the stack (CWE-200). Block scope: the session({ ... }) options must contain name.
+# Options passed as a variable (session(opts)) are not checked. KEUR-SESS-005b covers an
+# explicit name: 'connect.sid'. Catalogue D06-064; mestjs fixtures/catalogue/D06-064.
+id: KEUR-SESS-005
+title: express-session without a cookie name (default connect.sid)
+category: security
+severity: info
+engine: block-absence
+action: advisory
+confidence: 0.6
+skip_comments: true
+skip_strings: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+  content_contains: session
+patterns:
+  - regex: \b(?:session|expressSession)\s*\(\s*\{
+    message: "session({ ... }) sets no name, so the cookie is called connect.sid and reveals the framework (CWE-200)."
+block_inner: \bname\s*[:,]
+# only express-session style options (they always carry a secret); NextAuth callbacks such as
+# async session({ session, token }) do not
+block_trigger: \bsecret\s*:
+fix: "Set a neutral name, for example name: '__Host-sid' (with secure: true and path '/')."

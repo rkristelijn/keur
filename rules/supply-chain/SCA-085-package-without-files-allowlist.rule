@@ -1,0 +1,22 @@
+# A package.json that can be published has no "files" allowlist (CWE-538). Without "files" npm
+# packs everything that .npmignore (or .gitignore) does not exclude, which is how .env files,
+# keys and test data end up on the registry. "private": true marks a package that is never
+# published and is accepted, and so is publishConfig.directory (the package is published from a
+# build folder that holds only the output). Apps that are not marked private are flagged too: marking them
+# private also prevents an accidental publish.
+# Catalogue D11-114; mestjs fixtures/catalogue/D11-114.
+id: SCA-085
+title: Publishable package.json without a files allowlist or "private": true
+category: supply-chain
+severity: info
+engine: absence
+action: advisory
+confidence: 0.4
+target:
+  filenames: package.json
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ fixtures/ examples/
+  content_contains: "version"
+patterns:
+  - regex: \"files\"\s*:|\"private\"\s*:\s*\"?true\"?|\"directory\"\s*:
+    message: "This package.json has no \"files\" allowlist and is not marked \"private\": true, so a publish packs every file that is not ignored, including .env files and keys (CWE-538)."
+fix: "Add \"files\": [\"dist\"] (only what consumers need), or \"private\": true when the package is never published."
