@@ -28,7 +28,7 @@ concurrency:
 
 env:
   MESTJS_REPO: rkristelijn/mestjs
-  MESTJS_REF: MESTJS_REF_PLACEHOLDER
+  MESTJS_REF: c7de38b60626c5bffd8f9542cce8cdfe31e2b693
 
 jobs:
   detection:
