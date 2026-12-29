@@ -54,4 +54,22 @@ for id in SCA-055 SCA-056 KEUR-SECRET-010; do
 done
 
 rm -rf "$GOOD" "$BAD"
+
+# --- other credential spellings (CodeRabbit review on #55) -------------------
+# npm also stores scoped username + _password; configparser (twine) accepts "key: value".
+ALT="$(mktemp -d)" || { fail "alt fixture: mktemp failed"; summary; exit 1; }
+printf '//registry.example.org/:username=release-user\n//registry.example.org/:_password=ZmFrZS1wYXNzd29yZA==\n' > "$ALT/.npmrc"
+printf '[pypi]\nusername: __token__\npassword: pypi-fake-token-for-test\n' > "$ALT/.pypirc"
+OUT_ALT="$(KEUR_RULES_DIRS="$RULES" "$BINARY" scan "$ALT" 2>/dev/null)"
+has_rule "$OUT_ALT" SCA-055 && ok "SCA-055 fires on scoped _password" || fail "SCA-055 missed scoped _password"
+has_rule "$OUT_ALT" SCA-056 && ok "SCA-056 fires on 'password: value'" || fail "SCA-056 missed colon-form password"
+
+# --- policy level 1: content rules stay active where the filename rule was ---
+# KEUR-SECRET-010 is maturity 1; its replacements must be active at level 1 too.
+printf '[policy]\nlevel = 1\n' > "$ALT/keur.toml"
+OUT_L1="$(cd "$ALT" && KEUR_RULES_DIRS="$RULES" "$BINARY" scan . 2>/dev/null)"
+for id in SCA-055 SCA-056; do
+  has_rule "$OUT_L1" "$id" && ok "$id active at policy level 1" || fail "$id inactive at policy level 1"
+done
+rm -rf "$ALT"
 summary
