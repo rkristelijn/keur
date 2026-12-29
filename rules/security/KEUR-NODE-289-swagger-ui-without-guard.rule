@@ -1,0 +1,29 @@
+# Swagger UI or an OpenAPI document mounted in a function that has no environment check and no
+# auth (CWE-200). It publishes the full API surface. Block scope: the enclosing function body
+# contains SwaggerModule.setup, swaggerUi.serve or swaggerUi.setup, and no mention of NODE_ENV,
+# production, auth, admin, guard or basic. Not matched: mounts at the top level of a file (not in a
+# function), a guard in the caller or in another file, a disabled UI via a config flag with
+# another name (accepted false positive: a flag such as enableDocs should contain a word above or
+# the finding is suppressed with keur:ignore).
+# Catalogue D05-065; mestjs fixtures/catalogue/D05-065.
+# Real repos (122): 0 hits, so precision is shown on fixtures only.
+id: KEUR-NODE-289
+maturity: 3
+title: Swagger UI mounted without an environment check or auth
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.5
+skip_comments: true
+skip_strings: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: wagger
+patterns:
+  - regex: (?:\bfunction\s*\w*\s*\([^)]*\)|\)\s*=>)\s*(?::\s*[\w<>\[\]]+\s*)?\{
+    message: "Swagger UI is mounted in a function with no NODE_ENV check and no auth, so the API documentation is public in production (CWE-200)."
+block_inner: (?i)NODE_ENV|production|auth|admin|guard|basic|enable|disable|isDev|isProd|config
+block_trigger: \bSwaggerModule\s*\.\s*setup\b|\bswaggerUi\s*\.\s*(?:serve|setup)\b
+fix: "Mount the docs only when NODE_ENV is not production, or put an auth middleware in front."

@@ -1,0 +1,11 @@
+# Named filter (ADR-081): some ESLint config in the project loads a security plugin.
+# Nested configs are taken to inherit it.
+id: FLT-ESLINT-SECURITY-PLUGIN
+title: Project ESLint config loads a security plugin
+generic: true
+skip_comments: true
+target:
+  filenames: eslint.config.js eslint.config.mjs eslint.config.cjs eslint.config.ts .eslintrc .eslintrc.json .eslintrc.js .eslintrc.cjs .eslintrc.yml .eslintrc.yaml
+  exclude_paths: node_modules/
+refute: eslint-plugin-(?:security|no-unsanitized)|@microsoft/eslint-plugin-sdl|plugin:(?:security|no-unsanitized|@microsoft/sdl)/
+refute_scope: project

@@ -1,0 +1,22 @@
+# pnpm-lock.yaml resolution that is a tarball URL or a git repository instead of a registry
+# integrity hash (CWE-829). Such packages skip registry provenance and run prepare scripts on
+# install. Matched on the resolution line only; the lockfile does not say whether the package is
+# direct or transitive (accepted: a deliberate direct git dependency is flagged too, hence
+# advisory). Registry tarballs on registry.npmjs.org carry integrity and are not matched.
+# Catalogue D12-025; mestjs fixtures/catalogue/D12-025.
+# Real repos (122): 0 hits.
+id: SCA-421b
+maturity: 3
+title: pnpm lockfile resolves a package from a tarball URL or git repository
+category: supply-chain
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+target:
+  filenames: pnpm-lock.yaml
+  exclude_paths: node_modules/ fixtures/ vendor/
+patterns:
+  - regex: \bresolution\s*:\s*\{\s*(?:tarball\s*:\s*https?://|type\s*:\s*git\b)
+    message: "This lockfile entry resolves from a tarball URL or git repository, outside the registry (CWE-829)."
+fix: "Replace it with a registry release, or pin and review it as a deliberate exception."

@@ -1,0 +1,25 @@
+# NestJS ValidationPipe created without whitelist (CWE-915). Without whitelist: true the pipe keeps
+# every property the client sends, so privileged fields (role, isAdmin, tenantId) that are not in
+# the DTO still reach the handler; forbidNonWhitelisted rejects them outright. This rule covers
+# new ValidationPipe() with no options (this file) and an options object without whitelist
+# (KEUR-NEST-222b), and a database entity class used as the @Body() type (KEUR-NEST-222c).
+# Not matched: options passed as a variable, or whitelist set through a shared config object.
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-051; mestjs fixtures/catalogue/D02-051.
+id: KEUR-NEST-222
+maturity: 3
+title: ValidationPipe without options (no whitelist, unknown properties kept)
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: ValidationPipe
+patterns:
+  - regex: \bnew\s+ValidationPipe\s*\(\s*\)
+    message: "new ValidationPipe() has no whitelist, so properties the DTO does not name, such as role or isAdmin, are kept (CWE-915)."
+fix: "Use new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })."

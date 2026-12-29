@@ -1,0 +1,33 @@
+# An authorization, authentication or validation check whose failure does not stop the request
+# (CWE-636). Matched, within a 10-line window:
+#   - try { authorize/verify/validate(...) } catch {} or a catch that only logs
+#   - catch { next() } with no error argument (the request continues unauthenticated)
+#   - catch { return true } (a guard that allows on error)
+# Not matched: a catch that returns, throws or responds (the safe form), a catch that does
+# anything beyond logging, a check whose result is read after the try block (needs data flow),
+# cleanup code such as fs.unlinkSync in an empty catch.
+# The return-true form is only matched inside canActivate (guards); elsewhere a catch that returns true is ordinary.
+# Catalogue D10-067; mestjs fixtures/catalogue/D10-067.
+# Real repos (122): 22 hits at first, all false positives (probe helpers returning true, build scripts that log in catch, bundled polyfills). Fixed by restricting return true to canActivate and excluding webpack and .min. files; 0 hits now (shape not found in these repos).
+id: KEUR-NODE-383
+maturity: 3
+title: Authorization or validation check fails open (catch continues)
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 10
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ webpack .min.
+patterns:
+  - regex: (?s)\btry\s*\{[^{}]{0,300}?\b(?:authori[sz]e|authenticate|verifyToken|verifyJwt|jwt\.verify|checkPermissions?|checkAuth\w*|checkAccess|assertPermission|validate\w*)\s*\([^{}]{0,200}?\}\s*catch\s*(?:\(\s*\w*\s*\))?\s*\{\s*(?:(?:console|logger|log)\.\w+\s*\([^;{}]*\)\s*;?\s*)?\}
+    message: "The catch of an authorization or validation check does nothing or only logs, so the request goes on as if the check had passed (CWE-636). Deny and stop in the catch."
+  - regex: (?s)\bcatch\s*(?:\(\s*\w*\s*\))?\s*\{\s*(?:(?:console|logger|log)\.\w+\s*\([^;{}]*\)\s*;?\s*)?(?:return\s+)?next\s*\(\s*\)\s*;?\s*\}
+    message: "A catch block calls next() without an error, so a failed check lets the request through (CWE-636). Answer 401 or call next(err)."
+  - regex: (?s)\bcanActivate\s*\([\s\S]{0,400}?\bcatch\s*(?:\(\s*\w*\s*\))?\s*\{\s*return\s+true\s*;?\s*\}
+    message: "A catch block returns true, so a guard allows the request when its check throws (CWE-636). Return false or rethrow."
+fix: "Fail closed: in the catch, respond 401/403 or throw, and return so the action does not run."

@@ -1,0 +1,28 @@
+# A knex raw query builder (whereRaw, havingRaw, joinRaw, orderByRaw, ...) or Sequelize.literal
+# gets a SQL fragment built with ${...} interpolation or + concatenation (CWE-89). These
+# fragments often hold no SQL keyword ("name LIKE ..."), so KEUR-SQLI-002 (keyword + template)
+# does not see them, and whereRaw is not in its sink list. Plain .raw() stays with KEUR-SQLI-002.
+# Matched within a 3-line window, so a parseInt/Number/escape on the line(s) before the sink
+# counts as a cast and silences the window. Not matched: fragments built in a variable first
+# (needs data flow), bindings with ? or :name (the safe form).
+# Catalogue D01-017, D01-018; mestjs fixtures/catalogue/D01-017, D01-018.
+# Real repos (122): 7 hits at first, all jscodeshift j.literal() in codemods; a bare literal() now needs no receiver, 0 hits left.
+id: KEUR-SQLI-010
+maturity: 3
+title: Knex raw builder or Sequelize.literal gets an interpolated SQL fragment
+category: sqli
+severity: critical
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 3
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+patterns:
+  - regex: (?:\.(?:where|orWhere|andWhere|whereNot|having|orHaving|from|join|leftJoin|orderBy|groupBy|select|update)Raw|\b[Ss]equelize\s*\.\s*literal|(?:^|[^.\w$])literal)\s*\(\s*(?:`[^`]*\$\{|"[^"\n]*"\s*\+|'[^'\n]*'\s*\+)
+    exclude: \bparseInt\s*\(|\bparseFloat\s*\(|\bNumber\s*\(|\b(?:escape|sqlstring\.escape|knex\.raw\s*\(\s*['"]\?\?)\b
+    message: "A knex *Raw builder or Sequelize.literal gets a SQL fragment built with ${...} or +, so request data can change the query (CWE-89). Pass values as bindings: whereRaw('name = ?', [name]) or replacements in Sequelize."
+fix: "Use bindings: knex whereRaw('col = ?', [value]); Sequelize.literal only for constant SQL, values via replacements/bind."

@@ -1,0 +1,27 @@
+# AES-GCM decryption that accepts a truncated authentication tag (CWE-310). Without authTagLength
+# Node accepts tags of 4, 8, 12 to 16 bytes, so an attacker can shorten the tag and forge
+# messages. Matched: createDecipheriv with a *-gcm algorithm and exactly three arguments, and any
+# authTagLength below 16. Not matched: three-argument calls whose IV contains a comma
+# (Buffer.from(iv, 'hex')), CBC and other modes, calls where the options sit on another line
+# (accepted false negatives).
+# Catalogue D07-032; mestjs fixtures/catalogue/D07-032.
+# Real repos: 122 repositories scanned, 1 hit (a GCM decipher in Signal-Desktop mock-server, a true positive).
+id: KEUR-NODE-327
+maturity: 3
+title: GCM decipher without authTagLength or with a short tag
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: gcm
+patterns:
+  - regex: \bcreateDecipheriv\s*\(\s*['"`][\w-]*gcm['"`]\s*,\s*[^,]+,\s*[^,]+\)
+    message: "GCM decipher without authTagLength accepts truncated tags (CWE-310). Pass { authTagLength: 16 }."
+  - regex: \bauthTagLength\s*:\s*(?:[1-9]|1[0-5])\b
+    message: "authTagLength under 16 bytes weakens GCM authentication (CWE-310)."
+fix: "Call createDecipheriv(alg, key, iv, { authTagLength: 16 }) and check the tag length before setAuthTag."

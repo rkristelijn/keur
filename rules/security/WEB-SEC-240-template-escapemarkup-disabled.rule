@@ -1,0 +1,21 @@
+# Template markup escaping switched off by assignment (CWE-79): x.escapeMarkup = false (jQuery
+# tmpl, Handlebars-like engines) makes every {{value}} print raw HTML. Matched only as an
+# assignment of false; a comparison (=== false) and escapeMarkup = true are not. The option
+# passed in an object literal ({ escapeMarkup: false }) is an accepted false negative.
+# Catalogue D03-057; mestjs fixtures/catalogue/D03-057. Real repos: see report.
+id: WEB-SEC-240
+maturity: 3
+title: Template engine escapeMarkup assigned false
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.8
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \.escapeMarkup\s*=\s*false\b[^=]|\.escapeMarkup\s*=\s*false\s*$
+    message: "escapeMarkup is assigned false, so the template engine prints values as raw HTML (CWE-79)."
+fix: "Leave escapeMarkup on and escape or sanitize the few values that must carry markup."

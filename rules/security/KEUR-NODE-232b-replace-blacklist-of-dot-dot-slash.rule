@@ -1,0 +1,23 @@
+# A path traversal blacklist done with a string replace of ../ (CWE-22, CWE-180). A single pass of
+# .replace('../', '') turns '....//' into '../'; a global regex replace is bypassed the same way
+# and does not cover backslashes or encoded forms. Fix by resolving the path and checking that it
+# starts with the base directory (startsWith(base + path.sep)).
+# Matched: .replace of '../', '..\', or the regex /\.\.\//g with an empty replacement.
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-003; mestjs fixtures/catalogue/D02-003. See KEUR-NODE-232.
+id: KEUR-NODE-232b
+maturity: 3
+title: Path traversal blacklist done with replace of ../
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \.replace(?:All)?\s*\(\s*(?:['"`]\.\.[/\\]['"`]|/\\?\.\\?\.\\?[/\\]+/[gimsuy]*)\s*,\s*(?:['"`]{2})\s*\)
+    message: "Stripping ../ with replace is bypassed by ....// and encoded forms (CWE-22). Resolve the path and check it starts with the base directory."
+fix: "Resolve with path.resolve(base, input) and require startsWith(base + path.sep)."

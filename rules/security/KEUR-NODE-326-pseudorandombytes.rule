@@ -1,0 +1,23 @@
+# crypto.pseudoRandomBytes is used (CWE-338). It is deprecated and its output is not guaranteed
+# to be cryptographically strong. Matched: any reference to the name, as a call, an import or a
+# member access. Not matched: randomBytes, and the name in comments. Accepted false negative:
+# none known, the name is unique to this API.
+# Catalogue D07-018; mestjs fixtures/catalogue/D07-018.
+# Real repos: 122 repositories scanned, 0 hits.
+id: KEUR-NODE-326
+maturity: 3
+title: crypto.pseudoRandomBytes used
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.8
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: pseudoRandomBytes
+patterns:
+  - regex: \bpseudoRandomBytes\b
+    message: "pseudoRandomBytes output is not cryptographically strong (CWE-338). Use crypto.randomBytes."
+fix: "Replace crypto.pseudoRandomBytes with crypto.randomBytes."

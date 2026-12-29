@@ -1,0 +1,28 @@
+# Apollo Server with HTTP batching enabled and nothing that limits it (CWE-770). One request can
+# then carry many operations (or many aliases), which defeats rate limits on login and OTP
+# mutations. Block scope: an `new ApolloServer({ ... })` options object containing
+# allowBatchedHttpRequests: true (v4) or allowBatchedHttpQueries: true (v3) and no mention of
+# alias, batchLimit or maxBatch. Not matched: batching enabled through another server (yoga,
+# graphql-http), batching limits in a plugin defined elsewhere (accepted false positive),
+# missing alias limits when batching is off.
+# Catalogue D05-095; mestjs fixtures/catalogue/D05-095.
+# Real repos (122): 0 hits, so precision is shown on fixtures only.
+id: KEUR-NODE-290
+maturity: 3
+title: Apollo HTTP batching enabled without a limit
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: allowBatched
+patterns:
+  - regex: \bnew\s+ApolloServer\w*\s*(?:<[^>]*>)?\s*\(\s*\{
+    message: "Apollo HTTP batching is enabled with no batch or alias limit, so one request can run many operations and bypass rate limits (CWE-770)."
+block_inner: (?i)alias|batchLimit|maxBatch|batchSize|limit
+block_trigger: \ballowBatchedHttp(?:Requests|Queries)\s*:\s*true\b
+fix: "Disable batching or add a validation rule that caps the number of operations and aliases."

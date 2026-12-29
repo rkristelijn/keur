@@ -1,0 +1,25 @@
+# express.static / serveStatic over the home directory, the filesystem root, node_modules or a .git
+# folder (CWE-538). Every file under it, including keys, .env and source, is downloadable.
+# Complements KEUR-NODE-272 and KEUR-NODE-288, which cover the project root, __dirname and
+# upload folders; this rule adds os.homedir(), process.env.HOME, '/', node_modules and .git.
+# Not matched: a path that reaches these through a variable (needs data flow), source maps in a
+# served dist folder (build config), a bare dist folder.
+# Catalogue D08-047; mestjs fixtures/catalogue/D08-047.
+id: KEUR-NODE-342
+maturity: 3
+title: Static file serving over the home directory, filesystem root, node_modules or .git
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:express\s*\.\s*static|serveStatic|static)\s*\(\s*(?:os\s*\.\s*homedir\s*\(\s*\)|homedir\s*\(\s*\)|process\.env\.HOME\b|['"`]/['"`]|['"`]~[^'"`]*['"`])
+    message: "Static serving over the home directory or filesystem root exposes every file under it (CWE-538)."
+  - regex: \b(?:express\s*\.\s*static|serveStatic|static)\s*\(\s*(?:path\.(?:join|resolve)\s*\([^)]*,\s*)?['"`][^'"`]*\b(?:node_modules|\.git|\.ssh|\.aws)\b[^'"`]*['"`]
+    message: "Static serving over node_modules or a hidden folder exposes dependency sources, history or credentials (CWE-538)."
+fix: "Serve one dedicated public or dist folder, with dotfiles: 'deny'."

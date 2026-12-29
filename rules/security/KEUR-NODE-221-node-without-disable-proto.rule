@@ -1,0 +1,24 @@
+# A package.json script starts node without --disable-proto=delete (or throw) (CWE-1321).
+# The flag removes the __proto__ accessor, which is defense in depth against prototype pollution.
+# Policy rule: most projects do not set it, so it is advisory. Matched: start, serve, prod and
+# similar scripts that run node directly. A script that sets NODE_OPTIONS on the same line, or a
+# project that sets NODE_OPTIONS in the Dockerfile or the platform, is excluded or an accepted
+# false positive. Dockerfiles are KEUR-NODE-221b.
+# Real repos (122): 5 hits, all node started without the flag (policy, advisory).
+# Catalogue D02-035; mestjs fixtures/catalogue/D02-035.
+id: KEUR-NODE-221
+maturity: 3
+title: Node started from package.json without --disable-proto
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+target:
+  filenames: package.json
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ vendor/ .yarn/
+patterns:
+  - regex: \"(?:start|serve|prod|production|start:\w+|serve:\w+|run|server)\"\s*:\s*\"[^\"]*(?:^|[\s\"&;|])node\s+[^\"]*\"
+    exclude: --disable-proto|NODE_OPTIONS|--watch|--inspect
+    message: "node is started without --disable-proto=delete, so the __proto__ accessor stays available to a prototype pollution payload (CWE-1321)."
+fix: "Start node with --disable-proto=delete (or throw), or set it in NODE_OPTIONS."

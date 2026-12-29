@@ -1,0 +1,29 @@
+# CSRF protection skipped on a predicate over the raw request url (CWE-352). A proxy that
+# normalizes the path (double slashes, dot segments, encoding) makes req.url differ from the
+# route that is served, so a crafted url matches the exclusion and the state change skips the
+# check. Matched: (1) a csrf option object with exclude/ignore/skip given as a function that reads
+# req.url, req.originalUrl or req.path; (2) in a file that mentions csrf, an if over
+# url.startsWith/includes/indexOf that returns next() at once.
+# Not matched: an exact path array (exclude: ['/webhooks/stripe']), a url test that only logs.
+# Shape (2) also hits health-check skips in a file that mentions csrf: accepted false positive.
+# Catalogue D04-004; mestjs fixtures/catalogue/D04-004.
+id: KEUR-NODE-263
+maturity: 3
+title: CSRF check skipped by a predicate on the raw request url
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?is)\w*csrf\w*\s*\(\s*\{[^;]{0,300}?\b(?:exclude|ignore|skip)\w*\s*:\s*(?:async\s*)?\(?\s*\w*\s*\)?\s*=>[^,;]{0,80}?\.(?:url|originalUrl|path)\b
+    message: "The csrf exclusion is a predicate over the raw request url. A normalizing proxy changes the path, so the exclusion can be bypassed (CWE-352). List exact route paths."
+  - regex: (?is)\bcsrf[^;{]{0,80}\{[\s\S]{0,200}?\bif\s*\(\s*\w+\.(?:url|originalUrl)\s*\.\s*(?:startsWith|includes|indexOf)\s*\([^)]*\)\s*\)\s*\{?\s*return\s+next\b
+    message: "A url prefix test lets the request skip the csrf check. The raw url is not the route that is served behind a normalizing proxy (CWE-352). Exclude exact route paths."
+fix: "Exclude exact route paths from csrf (an array), and keep the check on every state-changing request."

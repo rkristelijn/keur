@@ -1,0 +1,23 @@
+# package.json dependency declared as file: or link: path (CWE-829). In a monorepo this is a
+# normal way to wire local packages (workspace: is preferred), so the rule is advisory. A path
+# dependency outside the repository is the real risk: it is unpinned and unreviewed. Matched only
+# inside the dependency objects. Catalogue D12-023; mestjs fixtures/catalogue/D12-023.
+# Real repos (122): 3 hits, all real file:/link: dependencies (monorepo style), 0 false positives.
+id: SCA-422b
+maturity: 3
+title: package.json dependency from a file: or link: path
+category: supply-chain
+severity: info
+engine: multiline
+action: advisory
+confidence: 0.4
+within: window
+window: 40
+skip_comments: true
+target:
+  filenames: package.json
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ fixtures/ vendor/ .yarn/
+patterns:
+  - regex: (?s)\"(?:dependencies|devDependencies|optionalDependencies|peerDependencies)\"\s*:\s*\{(?:[^{}]{0,1000}?)\"[^\"]+\"\s*:\s*\"(?:file|link):
+    message: "A dependency is declared as a file: or link: path, so it is not pinned or reviewed like a registry release (CWE-829)."
+fix: "Use workspace: for packages in the same repository, or publish the package to a registry."

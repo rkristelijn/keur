@@ -1,0 +1,33 @@
+# A session cookie whose name has no __Host- or __Secure- prefix (CWE-614). The prefixes make the
+# browser refuse the cookie unless it is Secure (and, for __Host-, has Path=/ and no Domain), so a
+# subdomain or a plain-HTTP response cannot overwrite it. Policy finding (advisory): most apps
+# have no prefix today.
+# Block scope: the session({ ... }) or cookieSession({ ... }) options carrying a secret or keys
+# must have name: '__Host-...' or '__Secure-...' (a name held in a variable counts as fine).
+# A session without any name uses the default connect.sid, which is also flagged here
+# (KEUR-SESS-005 reports the default name on its own). The __Host- cookie that also sets a Domain
+# is KEUR-SESS-304.
+# Real repositories (122): 5 hits in 3 distinct files, all true by the policy definition (no prefix). Advisory.
+# Catalogue D06-058; mestjs fixtures/catalogue/D06-058.
+id: KEUR-SESS-303
+maturity: 3
+title: Session cookie name has no __Host- or __Secure- prefix
+category: security
+severity: info
+engine: block-absence
+action: advisory
+confidence: 0.4
+skip_comments: true
+requires:
+  lang: js ts
+  framework: express-session
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: ession
+patterns:
+  - regex: \b(?:session|expressSession|cookieSession)\s*\(\s*\{
+    message: "The session cookie name has no __Host- or __Secure- prefix, so a subdomain or an insecure response can overwrite it (CWE-614). Use name: '__Host-sid' with secure and path: '/'."
+block_inner: \bname\s*:\s*(?:['"`]__(?:Host|Secure)-|[A-Za-z_$])|\.\.\.\w+
+block_trigger: \b(?:secret|keys)\s*[:,]
+fix: "Name the session cookie __Host-<name> and set secure: true, path: '/' and no domain."

@@ -1,0 +1,29 @@
+# Request data or an interpolated string used as the format string of console.* or util.format
+# (CWE-134). The first argument is parsed for % tokens when more arguments follow, so a value such as
+# %s%s%s%o or %j consumes arguments, forges log lines and throws away the real arguments.
+# Matched: console.<level>(req.query.x, more...) and util.format(req..., more...); a template literal
+# or a string concatenation with a variable that also contains a % format token and is followed by
+# more arguments. Not matched: a literal format string, an interpolated template with no % token
+# (the usual console.error(`Failed ${x}`, err), harmless unless x has a % in it, which needs taint).
+# Real repos (122): 4 hits, all console.log with an interpolated number and %j (harmless), counted as false positives.
+# Catalogue D02-062; mestjs fixtures/catalogue/D02-062; nearest existing check: semgrep unsafe-formatstring.
+id: KEUR-NODE-239
+maturity: 3
+title: Request data or an interpolated string used as a log format string
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:console\s*\.\s*(?:log|warn|error|info|debug|trace)|util\s*\.\s*format|format)\s*\(\s*(?:String\s*\(\s*)?(?:req|request|ctx\.request)\s*\.\s*(?:query|params|body|headers)\b[^,)]*\)?\s*,
+    message: "Request data is the first argument of a console or util.format call that has more arguments, so % tokens in it are interpreted as a format string (CWE-134). Pass it as an argument: console.log('%s', value)."
+  - regex: \b(?:console\s*\.\s*(?:log|warn|error|info|debug|trace)|util\s*\.\s*format)\s*\(\s*`[^`]*(?:\$\{[^`]*%[sdifjoOc]|%[sdifjoOc][^`]*\$\{)[^`]*`\s*,
+    message: "A template literal with interpolated values and a % token is the format string of a log call, so a % in the interpolated value is interpreted (CWE-134). Use a literal format and pass values as arguments."
+  - regex: \b(?:console\s*\.\s*(?:log|warn|error|info|debug|trace)|util\s*\.\s*format)\s*\(\s*(?:['"][^'"]*['"]\s*\+\s*[^,)]*\+\s*['"][^'"]*%[sdifjoOc]|['"][^'"]*%[sdifjoOc][^'"]*['"]\s*\+\s*[A-Za-z_$])
+    message: "A concatenated string with a % token is the format string of a log call, so a % in the concatenated value is interpreted (CWE-134). Use a literal format and pass values as arguments."
+fix: "Use a literal format string and pass every value as an argument: console.log('user %s', name)."

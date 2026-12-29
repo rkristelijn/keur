@@ -1,0 +1,22 @@
+# jwt.sign called with payload and key only, no options, and no exp claim in the payload
+# (CWE-613). The token never expires, so a leaked token stays valid until the key rotates.
+# Matched: two arguments in one call on one line. Not matched: options passed in a variable
+# (third argument present), exp set in a payload built elsewhere.
+# Catalogue D06-066; mestjs fixtures/catalogue/D06-066.
+id: EX-SEC-034
+maturity: 3
+title: JWT signed without an expiry
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.65
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+patterns:
+  - regex: \bjwt\s*\.\s*sign\s*\(\s*\{[^{}]*\}\s*,\s*[^,(){}]+\)
+    exclude: \bexp\s*:|expiresIn
+    message: "jwt.sign gets no options and the payload has no exp, so the token never expires (CWE-613). Pass { expiresIn: '15m' }."
+fix: "jwt.sign(payload, key, { expiresIn: '15m' })."

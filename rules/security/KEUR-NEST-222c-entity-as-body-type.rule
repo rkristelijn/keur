@@ -1,0 +1,23 @@
+# A NestJS handler binds @Body() to a database entity class (a type named ...Entity) (CWE-915).
+# The entity carries the privileged columns (role, isAdmin, tenantId), so the client can set them.
+# Use a DTO that names only the fields a client may send. Only the naming convention XxxEntity is
+# recognised; an entity class named User is an accepted false negative (needs the import path).
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-051; mestjs fixtures/catalogue/D02-051.
+id: KEUR-NEST-222c
+maturity: 3
+title: Database entity class used as the @Body() type
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: "@Body("
+patterns:
+  - regex: @Body\s*\([^)]*\)\s*\w+\s*:\s*(?:Partial\s*<\s*)?[A-Z]\w*Entity\b
+    message: "@Body() is bound to an entity class, so a client can set any column, including role or isAdmin (CWE-915). Use a DTO."
+fix: "Bind @Body() to a DTO class that lists only the fields a client may send."

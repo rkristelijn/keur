@@ -1,0 +1,33 @@
+# CORS options that are wider than needed (CWE-942): Allow-Headers or allowedHeaders set to *,
+# a preflight cache (maxAge, Access-Control-Max-Age) above 7200 seconds, methods listing TRACE or
+# CONNECT, exposedHeaders listing Authorization, Set-Cookie or Cookie. Not matched: the origin
+# (WEB-SEC-016, SEC-031 and KEUR-NEST-001 cover that), a single-line methods list that merely has
+# many verbs, option values held in variables, lists split over several lines for exposedHeaders.
+# Catalogue D05-051; mestjs fixtures/catalogue/D05-051.
+# Real repos (122): 0 hits, so precision is shown on fixtures only.
+id: WEB-SEC-280
+maturity: 3
+title: CORS allowed headers, max-age, methods or exposed headers too wide
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?i)\ballowedHeaders\s*:\s*(?:\[\s*)?['"`]\*['"`]
+    message: "CORS allowedHeaders is *, so any request header is allowed (CWE-942). List the headers the client needs."
+  - regex: (?i)['"`]Access-Control-Allow-Headers['"`]\s*,\s*['"`]\*['"`]
+    message: "Access-Control-Allow-Headers is *, so any request header is allowed (CWE-942). List the headers the client needs."
+  - regex: \bmaxAge\s*:\s*(?:\d{5,}|[89]\d{3}|7[3-9]\d\d|72[1-9]\d|720[1-9])\b
+    message: "The CORS preflight cache maxAge is above 7200 seconds, so a tightened policy takes too long to apply (CWE-942)."
+  - regex: (?i)['"`]Access-Control-Max-Age['"`]\s*,\s*['"`]?(?:\d{5,}|[89]\d{3}|7[3-9]\d\d|72[1-9]\d|720[1-9])\b
+    message: "Access-Control-Max-Age is above 7200 seconds, so a tightened policy takes too long to apply (CWE-942)."
+  - regex: \bmethods\s*:\s*[^\n]*['"`](?:TRACE|CONNECT)['"`]
+    message: "CORS allows the TRACE or CONNECT method (CWE-942). List only the methods the API uses."
+  - regex: \bexposedHeaders\s*:\s*[^\n]*['"`](?i:authorization|set-cookie|cookie)['"`]
+    message: "CORS exposes Authorization or cookie headers to scripts of the allowed origin (CWE-942)."
+fix: "List the headers and methods the client needs, keep maxAge at 7200 or less, expose no credential headers."

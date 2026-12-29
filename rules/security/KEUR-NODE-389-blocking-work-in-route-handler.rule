@@ -1,0 +1,31 @@
+# CPU or blocking work inside a request handler (CWE-400). A synchronous fs, crypto or child
+# process call blocks the event loop for every client while it runs. Matched, within a 10-line
+# window that starts at a route registration (get, post, put, patch, delete, all): readFileSync,
+# writeFileSync, readdirSync, pbkdf2Sync, scryptSync, execSync, gzipSync and similar, and
+# sharp() on an uploaded file.
+# Not matched: sync calls at module level or at startup, sync calls inside helpers called from
+# the handler (needs data flow), handlers that are named functions, worker threads.
+# Advisory: a small sync read in a handler is often harmless; the finding is a prompt to look.
+# Catalogue D10-016; mestjs fixtures/catalogue/D10-016.
+# Real repos (122): 1 hit at first, a false positive where the window crossed into the next one-line route; the handler body must now open with a brace, 0 hits.
+id: KEUR-NODE-389
+maturity: 3
+title: Synchronous or CPU-heavy call inside a route handler
+category: security
+severity: info
+engine: multiline
+action: advisory
+confidence: 0.4
+within: window
+window: 10
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?s)\b(?:app|router|server|fastify)\s*\.\s*(?:get|post|put|patch|delete|all)\s*\([^{;]{0,100}?(?:=>|function\b[^{]{0,60}?)\s*\{[\s\S]{0,400}?\b(?:readFileSync|writeFileSync|readdirSync|appendFileSync|pbkdf2Sync|scryptSync|execSync|spawnSync|gzipSync|gunzipSync|deflateSync|inflateSync|brotliCompressSync|randomFillSync|execFileSync)\s*\(
+    message: "A synchronous call inside a request handler blocks the event loop for every client while it runs (CWE-400). Use the async API or a worker thread."
+  - regex: (?s)\b(?:app|router|server|fastify)\s*\.\s*(?:get|post|put|patch|delete|all)\s*\([^{;]{0,100}?(?:=>|function\b[^{]{0,60}?)\s*\{[\s\S]{0,400}?\bsharp\s*\(\s*(?:req|request)\.(?:file|files|body)
+    exclude: \blimitInputPixels\b|\bnew\s+Worker\b|\bpiscina\b
+    message: "Image processing on an uploaded file runs on the request path with no pixel limit or worker (CWE-400). Set limitInputPixels and move the work to a queue or worker."
+fix: "Use the async API, move CPU work to a worker thread or a queue, and stop it when the client disconnects."

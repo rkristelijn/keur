@@ -1,0 +1,30 @@
+# A helmet protection switched off by option (CWE-693): helmet({ frameguard: false }),
+# helmet({ contentSecurityPolicy: false }), helmet.contentSecurityPolicy(false). Each option sets one
+# response header (CSP, HSTS, X-Frame-Options, nosniff, COOP, CORP, X-Download-Options ...); false
+# removes it for every response.
+# Matched: the option names of helmet / @fastify/helmet with the value false, in files that mention
+# helmet. Deliberately not matched: crossOriginEmbedderPolicy: false (helmet leaves it off by default
+# and turning it on breaks cross-origin embeds), an option disabled by a variable or in another file
+# (needs data flow), and options of other libraries (the helmet pre-filter keeps them out).
+# A dev-only disable is an accepted false positive: the rule cannot see the NODE_ENV condition.
+# Catalogue D09-004, D09-046, D09-048, D09-052; mestjs fixtures/catalogue/<cid>.
+# Real-repo result: see KEUR-NODE-360 in the batch report (out/d09-headers-runtime.tsv).
+id: KEUR-NODE-360
+maturity: 3
+title: helmet protection disabled by option (false)
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: helmet
+patterns:
+  - regex: \b(?:contentSecurityPolicy|strictTransportSecurity|hsts|xContentTypeOptions|noSniff|frameguard|xFrameOptions|crossOriginOpenerPolicy|crossOriginResourcePolicy|permittedCrossDomainPolicies|xPermittedCrossDomainPolicies|dnsPrefetchControl|xDnsPrefetchControl|ieNoOpen|xDownloadOptions|referrerPolicy|originAgentCluster)\s*:\s*false\b
+    message: "A helmet option is set to false, so that security header is not sent on any response (CWE-693)."
+  - regex: \bhelmet\s*\.\s*(?:contentSecurityPolicy|strictTransportSecurity|hsts|frameguard|noSniff|ieNoOpen|referrerPolicy|crossOriginOpenerPolicy|crossOriginResourcePolicy|permittedCrossDomainPolicies|dnsPrefetchControl)\s*\(\s*false\s*\)
+    message: "A helmet middleware is called with false, so that security header is not sent (CWE-693)."
+fix: "Remove the option so the helmet default applies, or tune the header (for example a CSP with directives) instead of switching it off. If it is needed in development only, gate it on NODE_ENV."

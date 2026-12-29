@@ -1,0 +1,28 @@
+# Content-Security-Policy allows 'unsafe-eval' in script-src or default-src (CWE-693): eval(),
+# new Function() and string timers stay possible, so an injected string can become code.
+# Matches CSP strings (next.config headers, middleware) and helmet scriptSrc/defaultSrc arrays.
+# Deliberately not matched: a line gated by isDev / NODE_ENV / development (the catalogue allows
+# unsafe-eval in development builds, for example Next.js hot reload), and policies built from
+# several string pieces. Sister of WEB-SEC-026 (unsafe-inline, wildcard, data:).
+# Catalogue D09-019; mestjs fixtures/catalogue/D09-019.
+# Real-repo result: see WEB-SEC-365 in the batch report (out/d09-headers-runtime.tsv).
+id: WEB-SEC-365
+maturity: 3
+title: CSP script-src or default-src allows unsafe-eval
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .tsx .js .jsx .mjs .cjs .html
+  exclude_paths: node_modules/ dist/ build/ .next/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?i)\b(?:script|default)-src(?:-elem)?\b[^;\n"`]*?'unsafe-eval'
+    exclude: (?i)\bisDev|NODE_ENV|development|\bdev\b
+    message: "The CSP allows 'unsafe-eval' in script-src or default-src, so eval() and new Function() stay available to injected strings (CWE-693)."
+  - regex: \b(?:scriptSrc|scriptSrcElem|defaultSrc)\s*:\s*\[[^\]]*'unsafe-eval'
+    exclude: (?i)\bisDev|NODE_ENV|development|\bdev\b
+    message: "The helmet CSP allows 'unsafe-eval' in scriptSrc/defaultSrc (CWE-693)."
+fix: "Remove 'unsafe-eval' from the enforced policy. If a dev build needs it, add it only when NODE_ENV is development."

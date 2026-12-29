@@ -1,0 +1,34 @@
+# Cipher IV that is empty, literal, all zero or derived from the key, and hardcoded cipher keys
+# (CWE-329, CWE-321). Matched: createCipheriv/createDecipheriv whose IV argument is a string
+# literal, Buffer.alloc(n), Buffer.from('literal') or key.slice(...), a key argument that is a
+# string literal, a module-level const named iv/nonce set to a literal or zero buffer, and a
+# crypto/cipher/encryption/aes key constant set to a literal of 16 or more characters. Not
+# matched: createCipheriv(alg, key, null) (ECB has no IV), IVs from variables whose value is
+# fixed elsewhere (needs data flow, use semgrep), Buffer.alloc used for padding.
+# Catalogue D07-030; mestjs fixtures/catalogue/D07-030.
+# Real repos: 122 repositories scanned, 0 hits after two fixes (zero-filled Uint8Array later filled by getRandomValues, cipherKey literals in _test. files).
+id: KEUR-NODE-328
+maturity: 3
+title: Cipher with constant or key-derived IV, or hardcoded key
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. _test. .yarn/ vendor/
+  content_contains: ipher
+patterns:
+  - regex: \bcreate(?:De)?[Cc]ipheriv\s*\(\s*[^,]+,\s*[^,]+,\s*(?:['"`]|Buffer\.alloc(?:Unsafe)?\s*\(|Buffer\.from\s*\(\s*['"`]|new\s+Uint8Array\s*\()
+    message: "The IV is a literal, empty or all-zero value, so identical plaintexts give identical ciphertext (CWE-329). Use randomBytes per message."
+  - regex: \bcreate(?:De)?[Cc]ipheriv\s*\(\s*[^,]+,\s*[^,]+,\s*[\w.]*[Kk]ey\w*\s*\.\s*(?:slice|substring|substr|subarray)\s*\(
+    message: "The IV is cut from the key (CWE-329). Use a random IV per message."
+  - regex: \bcreate(?:De)?[Cc]ipheriv\s*\(\s*[^,]+,\s*['"`]
+    message: "The cipher key is a string literal in the source (CWE-321). Load it from a secret store."
+  - regex: ^\s*(?:export\s+)?(?:const|let|var)\s+(?:iv|IV|nonce|\w+_iv|\w+_IV|\w+[a-z]Iv|\w+[a-z]IV|\w*[Nn]once)\s*=\s*(?:['"`]|Buffer\.alloc\s*\(\s*\d+\s*(?:,\s*0\s*)?\)|Buffer\.from\s*\(\s*['"`])
+    message: "A constant IV or nonce is defined at module level (CWE-329). Generate a random one per message."
+  - regex: \b\w*(?:[Cc]rypto|[Cc]ipher|[Ee]ncryption|[Aa]es|AES)_?[Kk]ey\w*\s*[:=]\s*['"][^'"]{16,}['"]
+    message: "A cipher key is hardcoded in the source (CWE-321). Load it from a secret store."
+fix: "Create the IV with crypto.randomBytes(12 or 16) for every message, store it next to the ciphertext, and load keys from a secret store."

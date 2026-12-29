@@ -1,0 +1,30 @@
+# An HTTP server whose request, header or idle timeout is turned off or set very large
+# (CWE-400). With no timeout a slow client (Slowloris) holds a connection forever. Matched:
+# server.requestTimeout / headersTimeout / keepAliveTimeout / timeout assigned 0 or a value
+# of 7 or more digits (above 2.7 hours), server.setTimeout(0), and the same option set to 0 in
+# a createServer options object.
+# Not matched: servers that never set a timeout (the Node 18+ defaults are finite for
+# headers and requests, but the idle timeout is 0), values between 1 and 999999 ms, proxy
+# timeouts in other files.
+# Catalogue D10-026; mestjs fixtures/catalogue/D10-026.
+# Real repos (122): 0 hits.
+id: KEUR-NODE-390
+maturity: 3
+title: HTTP server timeout disabled or very large
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b\w*(?:[sS]erver|srv|app)\w*\s*\.\s*(?:requestTimeout|headersTimeout|keepAliveTimeout|timeout)\s*=\s*(?:0|\d{7,})\b
+    message: "A server timeout is set to 0 or a huge value, so a slow client can hold a connection open for ever (CWE-400). Use finite values (for example 30s request, 10s headers)."
+  - regex: \b\w*(?:[sS]erver|srv)\w*\s*\.\s*setTimeout\s*\(\s*(?:0|\d{7,})\s*[,)]
+    message: "server.setTimeout(0) disables the idle socket timeout, so a slow client can hold a connection open for ever (CWE-400)."
+  - regex: \b(?:requestTimeout|headersTimeout|connectionTimeout)\s*:\s*(?:0|\d{7,})\b
+    message: "A server timeout option is set to 0 or a huge value, so a slow client can hold a connection open for ever (CWE-400)."
+fix: "Set finite timeouts: server.requestTimeout, headersTimeout and keepAliveTimeout, or the framework option."

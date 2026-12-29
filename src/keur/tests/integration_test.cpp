@@ -1252,7 +1252,7 @@ SCENARIO("[feature:rule-engine] KEUR-QUAL-007 blocks committed conflict markers"
 SCENARIO("[feature:rule-engine] multiline window fires within N lines, not beyond") {  // @proves engine-multiline
     // RE2 matches one line at a time; the window engine joins a sliding window of
     // `window` lines so a pattern can span them — but STAYS bounded to the window
-    // (no file-wide .*) and reports the window's START line. @see engine-multiline
+    // (no file-wide .*). @see engine-multiline
     std::string dir = create_temp_dir();
     REQUIRE(!dir.empty());
     write_file(dir + "/ML.rule",
@@ -1270,7 +1270,7 @@ SCENARIO("[feature:rule-engine] multiline window fires within N lines, not beyon
     int hits_near = 0, line = 0;
     for (auto& f : f1) if (f.rule_id == "ML-1") { hits_near++; line = f.line; }
     CHECK(hits_near == 1);   // fires once for the window
-    CHECK(line == 1);        // reports the window START line, not the joined blob
+    CHECK(line == 1);        // match starts on line 1 = reported line
 
     // beyond the window: assign on line 1, use on line 5 → span > 3 lines → no finding
     std::string far = dir + "/far.py";
@@ -1278,6 +1278,36 @@ SCENARIO("[feature:rule-engine] multiline window fires within N lines, not beyon
     auto f2 = keur::rules_scan_files(rules, {far});
     int hits_far = 0; for (auto& f : f2) if (f.rule_id == "ML-1") hits_far++;
     CHECK(hits_far == 0);    // the window (3 lines) never spans line 1..5
+    cleanup_dir(dir);
+}
+
+SCENARIO("[feature:rule-engine] multiline reports the match line and finds a second span in the same window") {  // @proves engine-multiline
+    // A sliding window first contains a match up to window-1 lines before the
+    // match begins, so the finding must carry the line where the MATCH starts.
+    // After a hit the scan resumes after the match's last line, not after the
+    // whole window, so a second call a few lines later is not skipped.
+    std::string dir = create_temp_dir();
+    REQUIRE(!dir.empty());
+    write_file(dir + "/ML.rule",
+        "id: ML-2\ntitle: fetch then json\ncategory: security\nseverity: info\n"
+        "engine: multiline\nwithin: window\nwindow: 8\n"
+        "target:\n  extensions: .ts\n"
+        "patterns:\n  - regex: fetch\\([^)]*\\)[\\s\\S]{0,40}?\\.json\\(\n");
+    auto rules = keur::rules_load(dir);
+    REQUIRE(!rules.empty());
+
+    // first call on line 4, second on line 6: both inside one 8-line window
+    std::string f = dir + "/two.ts";
+    write_file(f, "const a = 1;\nconst b = 2;\nconst c = 3;\n"
+                  "const r1 = await fetch(u1).then(r => r.json());\n"
+                  "const d = 4;\n"
+                  "const r2 = await fetch(u2).then(r => r.json());\n");
+    auto found = keur::rules_scan_files(rules, {f});
+    std::vector<int> lines;
+    for (auto& x : found) if (x.rule_id == "ML-2") lines.push_back(x.line);
+    REQUIRE(lines.size() == 2);   // the second span is not hidden by the first window
+    CHECK(lines[0] == 4);         // the match line, not window start line 1
+    CHECK(lines[1] == 6);
     cleanup_dir(dir);
 }
 
@@ -1311,6 +1341,165 @@ SCENARIO("[feature:rule-engine] multiline exclude (pattern-not) suppresses the s
     auto fs2 = keur::rules_scan_files(rules, {safe});
     int hsf = 0; for (auto& f : fs2) if (f.rule_id == "MLX-1") hsf++;
     CHECK(hsf == 0);  // the safe shape is excluded (pattern-not)
+    cleanup_dir(dir);
+}
+
+SCENARIO("[feature:rule-engine] refute drops a finding when counter-evidence is in the file or the project") {  // @proves ADR-081
+    // Second stage against false positives (ADR-081): a rule may name counter-
+    // evidence with `refute:`. Scope `file` (default) drops the rule's findings in
+    // a file whose content matches it; scope `project` drops every finding of the
+    // rule when any file the rule targets matches it (helmet() registered in
+    // server.ts silences "no helmet" in app.ts). Without the evidence it still fires.
+    std::string rdir = create_temp_dir();
+    REQUIRE(!rdir.empty());
+    write_file(rdir + "/F.rule",
+        "id: RF-FILE\ntitle: express app\ncategory: security\nseverity: warning\n"
+        "skip_comments: true\n"
+        "target:\n  extensions: .ts\n"
+        "patterns:\n  - regex: express\\(\\)\n"
+        "refute: disable\\(['\"]x-powered-by['\"]\\)\n");
+    write_file(rdir + "/P.rule",
+        "id: RF-PROJ\ntitle: no helmet here\ncategory: security\nseverity: warning\n"
+        "skip_comments: true\n"
+        "target:\n  extensions: .ts\n"
+        "patterns:\n  - regex: express\\(\\)\n"
+        "refute: helmet\\(\n"
+        "refute_scope: project\n");
+    auto rules = keur::rules_load(rdir);
+    REQUIRE(rules.size() == 2);
+
+    // 1. no counter-evidence anywhere: both fire
+    std::string a = create_temp_dir();
+    write_file(a + "/app.ts", "const app = express();\n");
+    auto fa = keur::rules_scan_dir(rules, a);
+    CHECK(has_rule(fa, "RF-FILE"));
+    CHECK(has_rule(fa, "RF-PROJ"));
+
+    // 2. file scope: evidence in the same file drops RF-FILE there, not in another file
+    std::string b = create_temp_dir();
+    write_file(b + "/app.ts", "const app = express();\napp.disable('x-powered-by');\n");
+    write_file(b + "/other.ts", "const api = express();\n");
+    auto fb = keur::rules_scan_dir(rules, b);
+    int file_hits = 0; for (auto& f : fb) if (f.rule_id == "RF-FILE") { file_hits++; CHECK(f.file.find("other.ts") != std::string::npos); }
+    CHECK(file_hits == 1);
+
+    // 3. project scope: evidence in another file drops RF-PROJ everywhere
+    std::string c = create_temp_dir();
+    write_file(c + "/app.ts", "const app = express();\n");
+    write_file(c + "/server.ts", "app.use(helmet());\n");
+    auto fc = keur::rules_scan_dir(rules, c);
+    CHECK(!has_rule(fc, "RF-PROJ"));
+    CHECK(has_rule(fc, "RF-FILE"));
+
+    // 4. a mention in a comment is not evidence (the rule's own skip_comments applies)
+    std::string d = create_temp_dir();
+    write_file(d + "/app.ts", "const app = express();\n// TODO: app.use(helmet())\n");
+    auto fd = keur::rules_scan_dir(rules, d);
+    CHECK(has_rule(fd, "RF-PROJ"));
+    for (auto* x : {&rdir, &a, &b, &c, &d}) cleanup_dir(*x);
+}
+
+SCENARIO("[feature:rule-engine] refute_ref applies a named filter, and suppressed findings can be shown") {  // @proves ADR-081
+    // A filter is a generic rule with refute/refute_scope; a detection rule names it
+    // with refute_ref, so the link is visible in the rule. By default a refuted
+    // finding is dropped; with rules_set_keep_suppressed(true) it is returned with
+    // suppressed_by = the filter id (keur-rules --show-suppressed), so a filter that
+    // eats real findings can be measured. Suppressed findings never feed composites.
+    std::string rdir = create_temp_dir();
+    REQUIRE(!rdir.empty());
+    write_file(rdir + "/FILTER.rule",
+        "id: FLT-HELMET\ntitle: project registers helmet\ngeneric: true\n"
+        "skip_comments: true\n"
+        "target:\n  extensions: .ts\n"
+        "refute: helmet\\(\nrefute_scope: project\n");
+    write_file(rdir + "/DET.rule",
+        "id: DET-1\ntitle: express app\ncategory: security\nseverity: warning\n"
+        "skip_comments: true\nrefute_ref: FLT-HELMET\n"
+        "target:\n  extensions: .ts\n"
+        "patterns:\n  - regex: express\\(\\)\n");
+    write_file(rdir + "/UNK.rule",
+        "id: DET-UNK\ntitle: express app, unknown filter\ncategory: security\nseverity: warning\n"
+        "refute_ref: FLT-DOES-NOT-EXIST\n"
+        "target:\n  extensions: .ts\n"
+        "patterns:\n  - regex: express\\(\\)\n");
+    write_file(rdir + "/COMP.rule",
+        "id: COMP-1\ntitle: composite over DET-1\ncategory: security\nseverity: warning\n"
+        "engine: composite\ncomposite:\n  all: DET-1\n");
+    auto rules = keur::rules_load(rdir);
+    REQUIRE(rules.size() == 4);
+
+    std::string with = create_temp_dir();
+    write_file(with + "/app.ts", "const app = express();\n");
+    write_file(with + "/server.ts", "app.use(helmet());\n");
+
+    // default: the named filter drops DET-1; the unknown filter is ignored (rule still fires)
+    auto f1 = keur::rules_scan_dir(rules, with);
+    CHECK(!has_rule(f1, "DET-1"));
+    CHECK(has_rule(f1, "DET-UNK"));
+    CHECK(!has_rule(f1, "COMP-1"));      // a dropped finding does not feed the composite
+    CHECK(!has_rule(f1, "FLT-HELMET"));  // a filter never fires on its own
+
+    // keep-suppressed: DET-1 comes back, marked with the filter that suppressed it
+    keur::rules_set_keep_suppressed(true);
+    auto f2 = keur::rules_scan_dir(rules, with);
+    keur::rules_set_keep_suppressed(false);
+    std::string by;
+    for (auto& f : f2) if (f.rule_id == "DET-1") by = f.suppressed_by;
+    CHECK(by == "FLT-HELMET");
+    CHECK(!has_rule(f2, "COMP-1"));      // still not counted as fired
+
+    // without the counter-evidence DET-1 fires and is not marked
+    std::string without = create_temp_dir();
+    write_file(without + "/app.ts", "const app = express();\n");
+    auto f3 = keur::rules_scan_dir(rules, without);
+    CHECK(has_rule(f3, "DET-1"));
+    CHECK(has_rule(f3, "COMP-1"));
+    for (auto& f : f3) CHECK(f.suppressed_by.empty());
+    for (auto* x : {&rdir, &with, &without}) cleanup_dir(*x);
+}
+
+SCENARIO("[feature:rule-engine] multiline evaluates every pattern, each with its own exclude and message") {  // @proves engine-multiline
+    // A multiline rule may list several cross-line shapes. Each pattern is
+    // matched over the window on its own, with its own exclude and message, the
+    // same as eng_pattern does per line. Before this, only patterns[0] ran and
+    // later patterns were silently dead (KEUR-NEST-012 lost ignoreTrailingSlash).
+    std::string dir = create_temp_dir();
+    REQUIRE(!dir.empty());
+    write_file(dir + "/MLP.rule",
+        "id: MLP-1\ntitle: two shapes\ncategory: security\nseverity: error\n"
+        "engine: multiline\nwindow: 3\n"
+        "target:\n  extensions: .ts\n"
+        "patterns:\n"
+        "  - regex: alpha[\\s\\S]*?one\n"
+        "    message: first shape\n"
+        "  - regex: beta[\\s\\S]*?two\n"
+        "    exclude: safe\n"
+        "    message: second shape\n");
+    auto rules = keur::rules_load(dir);
+    REQUIRE(!rules.empty());
+
+    // only the second shape is present → it fires with its own message
+    std::string second = dir + "/second.ts";
+    write_file(second, "beta\nx\ntwo\n");
+    auto f1 = keur::rules_scan_files(rules, {second});
+    int hits = 0; std::string msg;
+    for (auto& f : f1) if (f.rule_id == "MLP-1") { hits++; msg = f.message; }
+    CHECK(hits == 1);
+    CHECK(msg.find("second shape") != std::string::npos);
+
+    // the second shape with its exclude in the window → silent
+    std::string excluded = dir + "/excluded.ts";
+    write_file(excluded, "beta\nsafe\ntwo\n");
+    auto f2 = keur::rules_scan_files(rules, {excluded});
+    int hx = 0; for (auto& f : f2) if (f.rule_id == "MLP-1") hx++;
+    CHECK(hx == 0);
+
+    // both shapes present → one finding per shape
+    std::string both = dir + "/both.ts";
+    write_file(both, "alpha\none\nbeta\ntwo\n");
+    auto f3 = keur::rules_scan_files(rules, {both});
+    int hb = 0; for (auto& f : f3) if (f.rule_id == "MLP-1") hb++;
+    CHECK(hb == 2);
     cleanup_dir(dir);
 }
 

@@ -1,0 +1,29 @@
+# crypto.scrypt/scryptSync with weak cost parameters (CWE-916). Matched: scrypt called with only
+# password, salt and length (default N=16384), an options object with N below 131072 (also 2**n
+# and 1<<n forms) and a string literal as the salt. Not matched: N or the salt held in a
+# variable, r and p values (they are legitimate trade-offs), missing maxmem.
+# Catalogue D07-010; mestjs fixtures/catalogue/D07-010.
+# Real repos: 122 repositories scanned, 0 hits.
+id: KEUR-NODE-324
+maturity: 3
+title: scrypt with default or low cost, or a literal salt
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: scrypt
+patterns:
+  - regex: \bscryptSync\s*\(\s*[^,]+,\s*[^,]+,\s*[\w.]+\s*\)
+    message: "scryptSync uses the default cost N=16384, below the OWASP minimum of 2^17 (CWE-916)."
+  - regex: \bscrypt\s*\(\s*[^,]+,\s*[^,]+,\s*[\w.]+\s*,\s*(?:\(|function|async|\w+\s*=>)
+    message: "scrypt uses the default cost N=16384, below the OWASP minimum of 2^17 (CWE-916)."
+  - regex: \bN\s*:\s*(?:\d{1,5}|1[0-2]\d{4}|130\d{3}|2\s*\*\*\s*(?:\d|1[0-6])\b|1\s*<<\s*(?:\d|1[0-6])\b)\s*(?:[,}]|$)
+    message: "scrypt N is below 2^17, too cheap for password hashing (CWE-916)."
+  - regex: \bscrypt(?:Sync)?\s*\(\s*[^,]+,\s*['"`]
+    message: "scrypt gets a literal salt, so every password has the same salt (CWE-916). Use randomBytes(16) per password."
+fix: "Use { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 } with a random 16-byte salt per password."

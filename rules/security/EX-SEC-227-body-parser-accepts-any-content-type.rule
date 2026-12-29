@@ -1,0 +1,28 @@
+# Express body parsers that accept more content types than the API needs (CWE-436). A JSON parser
+# with type '*/*' parses a body sent as text/plain, which a cross-site form can send without a CORS
+# preflight, so CSRF protection that relies on the JSON content type is bypassed. Text and raw
+# parsers mounted for the whole app widen what every route accepts.
+# Matched: json/urlencoded/text/raw (express or bodyParser) with type: '*/*' or a wildcard type;
+# express.text() or express.raw() mounted globally with app.use and no path argument.
+# Not matched: parsers mounted on one path (app.use('/notes', express.text())), a handler that
+# checks req.is() (needs data flow), Fastify and Nest default parsers (config review).
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-110; mestjs fixtures/catalogue/D02-110.
+id: EX-SEC-227
+maturity: 3
+title: Body parser accepts any content type, or text/raw parser mounted globally
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:express|bodyParser)\s*\.\s*(?:json|urlencoded|text|raw)\s*\(\s*\{[^}]*\btype\s*:\s*['"`]\*/\*['"`]
+    message: "The body parser type is */*, so it parses any content type, including text/plain from a cross-site form (CWE-436). Use application/json."
+  - regex: \bapp\s*\.\s*use\s*\(\s*(?:express|bodyParser)\s*\.\s*(?:text|raw)\s*\(
+    message: "A text or raw body parser is mounted for the whole app, so every route accepts those content types (CWE-436). Mount it on the one route that needs it."
+fix: "Restrict type to application/json and mount text or raw parsers on the single route that needs them."

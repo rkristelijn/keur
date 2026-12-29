@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -79,10 +80,11 @@ int main(int argc, char** argv) {
     if (a == "--files") mode = FILES;
     else if (a == "--dir") { mode = DIR; if (i + 1 < argc) dir = argv[++i]; }
     else if (a == "--facts") facts_only = true;
+    else if (a == "--show-suppressed") keur::rules_set_keep_suppressed(true);  // ADR-081
     else if (mode == FILES) files.push_back(a);
   }
   if (mode == NONE) {
-    std::cerr << "usage: keur-rules --files <f...> | --dir <root> [--facts]\n";
+    std::cerr << "usage: keur-rules --files <f...> | --dir <root> [--facts] [--show-suppressed]\n";
     return 2;
   }
 
@@ -116,8 +118,17 @@ int main(int argc, char** argv) {
               << ",\"deterministic\":true"
               << ",\"file\":\"" << jesc(f.file) << "\""
               << ",\"line\":" << f.line
-              << ",\"message\":\"" << jesc(f.message) << "\"}"
+              << ",\"message\":\"" << jesc(f.message) << "\""
+              << (f.suppressed_by.empty() ? std::string()
+                                          : ",\"suppressed_by\":\"" + jesc(f.suppressed_by) + "\"")
+              << "}"
               << "\n";
   }
+  // ADR-081: with --show-suppressed, a per-filter tally on stderr so a filter that
+  // removes many findings is visible at a glance (stdout stays one JSON per line).
+  std::map<std::string, int> by_filter;
+  for (auto& f : findings) if (!f.suppressed_by.empty()) by_filter[f.suppressed_by]++;
+  for (auto& [src, n] : by_filter)
+    std::cerr << "keur-rules: " << n << " finding(s) suppressed by " << src << "\n";
   return 0;
 }

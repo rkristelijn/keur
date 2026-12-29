@@ -6,6 +6,7 @@ title: Weak cryptographic protocols and disabled certificate verification
 category: security
 severity: error
 engine: presence
+skip_comments: true
 target:
   extensions: .ts .js .py .java .go .cpp .h .rb .cs
   exclude_paths: test/ node_modules/ vendor/ _test.go
@@ -18,6 +19,8 @@ patterns:
     message: "TLS 1.0 is deprecated (RFC 8996) — use TLS 1.2 or 1.3"
   - regex: TLSv1[_.]1
     message: "TLS 1.1 is deprecated (RFC 8996) — use TLS 1.2 or 1.3"
+  - regex: (?:minVersion|maxVersion|secureProtocol)\s*:\s*['"]TLSv1['"]|\bTLSv1_(?:server_|client_)?method\b
+    message: "TLS 1.0 is deprecated (RFC 8996): Node names it 'TLSv1' (and TLSv1_method). Use minVersion: 'TLSv1.2' or higher."
   - regex: rejectUnauthorized\s*:\s*false
     message: "Disabling TLS certificate verification allows MITM attacks"
   - regex: VERIFY_NONE

@@ -1,0 +1,21 @@
+# An error response contains the location of a log file or log URL (CWE-209). The client learns the
+# server layout and where detail is kept. Matched on one line: a res/reply call that sends a string
+# with /var/log/, /logs/ or a .log file path.
+# Not matched: log paths built from variables, paths in headers. Catalogue D08-009; mestjs
+# fixtures/catalogue/D08-009.
+id: KEUR-NODE-346b
+maturity: 3
+title: Error response contains a log file path
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:res|reply|response)\b[^;]*\.\s*(?:json|send|end|write|status)\s*\([^;]*['"`][^'"`]*(?:/var/log/|/logs?/|\\logs?\\|\.log\b)[^'"`]*['"`]
+    message: "The response body names a log file path, which reveals the server layout (CWE-209). Return an opaque reference instead."
+fix: "Keep the detail in the log and send an opaque reference (random id) in the response."

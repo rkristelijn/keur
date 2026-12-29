@@ -13,6 +13,7 @@
  */
 #include "rule/internal.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <string>
@@ -106,32 +107,46 @@ void eng_count(const ScanContext& cx, std::vector<RuleFinding>& out) {
 // `window` lines (default 2). RE2 is per-line; we join a window with newlines
 // and match once over the join, so `[\s\S]*?` / `(?s).` can cross lines WITHOUT
 // a file-wide match (which would flood findings — see rules-authoring.md). The
-// finding is reported at the window's START line so it points at a real place
-// and inline suppression still works. After a hit we advance past the window so
-// one logical span is reported once, not once per overlapping start. @id engine-multiline
+// finding is reported at the line where the MATCH starts (the first window
+// that holds a match can begin up to win-1 lines earlier), so it points at the
+// real call and inline suppression on that line works. After a hit we resume
+// after the match's last line: one span is reported once, and a second span
+// later in the same window is still found. @id engine-multiline
 void eng_multiline(const ScanContext& cx, std::vector<RuleFinding>& out) {
   const Compiled& c = cx.compiled;
   const Rule& r = *c.rule;
-  if (c.res.empty() || !c.res[0]) return;
-  const RE2& re = *c.res[0];
-  const RE2* excl = c.exclude_res.empty() ? nullptr : c.exclude_res[0].get();
   const int win = r.window > 0 ? r.window : 2;  // sane default: two lines
   const size_t n = cx.lines.size();
-  for (size_t li = 0; li < n; li++) {
-    // Build the window [li, li+win) joined by newlines so the pattern can span
-    // lines but never beyond `win` lines.
-    std::string blob;
-    size_t hi = li + (size_t)win < n ? li + (size_t)win : n;
-    for (size_t j = li; j < hi; j++) {
-      if (j > li) blob.push_back('\n');
-      blob.append(cx.lines[j].data(), cx.lines[j].size());
-    }
-    if (RE2::PartialMatch(blob, re)) {
-      // pattern-not (exclude): if the window also matches the exclude regex,
-      // this is a negative case (e.g. the sanitising call is present) — skip.
-      if (excl && RE2::PartialMatch(blob, *excl)) { li = hi - 1; continue; }
-      emit(r, cx.rel, (int)(li + 1), finding_msg(r, r.patterns[0].message), out);
-      li = hi - 1;  // advance past this window (loop's ++ moves to hi)
+  // Every pattern is a cross-line shape of its own, with its own exclude and
+  // message, the same as eng_pattern per line (before, only patterns[0] ran).
+  for (size_t pi = 0; pi < c.res.size(); pi++) {
+    if (!c.res[pi]) continue;
+    const RE2& re = *c.res[pi];
+    const RE2* excl = pi < c.exclude_res.size() ? c.exclude_res[pi].get() : nullptr;
+    for (size_t li = 0; li < n; li++) {
+      // Build the window [li, li+win) joined by newlines so the pattern can span
+      // lines but never beyond `win` lines.
+      std::string blob;
+      size_t hi = li + (size_t)win < n ? li + (size_t)win : n;
+      for (size_t j = li; j < hi; j++) {
+        if (j > li) blob.push_back('\n');
+        blob.append(cx.lines[j].data(), cx.lines[j].size());
+      }
+      re2::StringPiece m;
+      if (re.Match(blob, 0, blob.size(), RE2::UNANCHORED, &m, 1)) {
+        // pattern-not (exclude): if the window also matches the exclude regex,
+        // this is a negative case (e.g. the sanitising call is present) — skip.
+        if (excl && RE2::PartialMatch(blob, *excl)) { li = hi - 1; continue; }
+        // Report the line the MATCH starts on, not the window start: a sliding
+        // window first contains a match up to win-1 lines before it begins.
+        const size_t off = (size_t)(m.data() - blob.data());
+        const size_t start_line = li + (size_t)std::count(blob.begin(), blob.begin() + (long)off, '\n');
+        const size_t end_line = li + (size_t)std::count(blob.begin(), blob.begin() + (long)(off + m.size()), '\n');
+        emit(r, cx.rel, (int)(start_line + 1), finding_msg(r, r.patterns[pi].message), out);
+        // Resume after the match's last line, so the same span is reported once
+        // but a second span later in this window is still found.
+        li = end_line;  // loop's ++ moves to end_line + 1
+      }
     }
   }
 }

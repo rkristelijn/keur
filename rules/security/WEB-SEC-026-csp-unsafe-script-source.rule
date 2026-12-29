@@ -1,0 +1,27 @@
+# Content-Security-Policy lets scripts run from inline code, any origin or data: URIs (CWE-693).
+# script-src (or default-src as its fallback) with 'unsafe-inline', a bare * or data: removes the
+# protection CSP gives against XSS. A directive that also carries a nonce, a hash or
+# 'strict-dynamic' is excluded: there 'unsafe-inline' is only a fallback that CSP3 browsers ignore.
+# Matches CSP strings (next.config headers, meta, middleware) and helmet directive arrays.
+# Not matched: policies built from variables or split over several string pieces.
+# Catalogue D09-018; mestjs fixtures/catalogue/D09-018.
+id: WEB-SEC-026
+maturity: 3
+title: CSP script-src or default-src allows unsafe-inline, a wildcard or data:
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .tsx .js .jsx .mjs .cjs .json .html
+  exclude_paths: node_modules/ dist/ build/ .next/ test/ tests/ .spec. .test.
+patterns:
+  - regex: (?i)\b(?:script|default)-src\b[^;\n"`]*?(?:'unsafe-inline'|\s\*(?:[\s;"'`]|$)|\sdata:)
+    exclude: (?i)'strict-dynamic'|'nonce-|'sha(?:256|384|512)-
+    message: "The CSP lets scripts run from inline code, any origin or data: URIs (script-src or default-src). That removes the XSS protection CSP is for (CWE-693)."
+  - regex: \b(?:scriptSrc|defaultSrc)\s*:\s*\[[^\]]*(?:'unsafe-inline'|["']\*["']|["']data:["'])
+    exclude: (?i)'strict-dynamic'|'nonce-|\bnonce\b|'sha(?:256|384|512)-
+    message: "The helmet CSP allows 'unsafe-inline', * or data: in scriptSrc/defaultSrc. That removes the XSS protection CSP is for (CWE-693)."
+fix: "Drop 'unsafe-inline', * and data: from script-src/default-src. Use a per-response nonce or hashes, optionally with 'strict-dynamic'; allow data: only in img-src or font-src."

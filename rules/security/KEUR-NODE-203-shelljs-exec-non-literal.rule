@@ -1,0 +1,26 @@
+# shelljs exec with a command that is not a plain string literal (CWE-78). shelljs runs the
+# command through a shell, so a variable, a concatenation or a template with ${} lets a value
+# add commands. Matched in files that mention shelljs: shell.exec / sh.exec / shelljs.exec / a
+# bare exec( with a non-literal first argument.
+# Not matched (accepted false negatives): a shelljs import under another name than shell, sh or
+# shelljs, and a variable that holds only a literal.
+# Catalogue D01-038; mestjs fixtures/catalogue/D01-038.
+# Real repos (122, d01-injection-a scan): 1 hit, a real sh.exec(cmd) in a Gruntfile.
+id: KEUR-NODE-203
+maturity: 3
+title: shelljs exec given a non-literal command
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+skip_strings: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015.
+  content_contains: shelljs
+patterns:
+  - regex: (?:^|[^\w$.])(?:(?:shell|shelljs|sh|shl)\.)?exec\s*\(\s*(?:[^\s'"`),]|'[^'\n]*'\s*\+|"[^"\n]*"\s*\+|`[^`\n]*\$\{)
+    message: "shelljs exec is given a non-literal command, so a variable or request value can add shell commands (CWE-78)."
+fix: "Use shelljs built-ins (shell.mkdir, shell.cp) or child_process.execFile with an argument array."

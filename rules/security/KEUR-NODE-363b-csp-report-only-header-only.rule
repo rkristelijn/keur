@@ -1,0 +1,27 @@
+# Only the Content-Security-Policy-Report-Only header is set, with no enforced
+# Content-Security-Policy next to it (CWE-693). See KEUR-NODE-363.
+# Block scope: a function body that sets the report-only header but not the enforced header.
+# Deliberately not matched: an enforced header set in another function or file (accepted false
+# positive: a dedicated report-only middleware next to an enforcing one) and next.config header
+# arrays, which are not function bodies (accepted false negative).
+# Catalogue D09-016; mestjs fixtures/catalogue/D09-016.
+# Real-repo result: see KEUR-NODE-363b in the batch report (out/d09-headers-runtime.tsv).
+id: KEUR-NODE-363b
+maturity: 3
+title: Content-Security-Policy-Report-Only set without an enforced Content-Security-Policy
+category: security
+severity: info
+engine: block-absence
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: Report-Only
+patterns:
+  - regex: (?:\bfunction\b[^{]*|=>\s*)\{
+    message: "This function sets Content-Security-Policy-Report-Only but no enforced Content-Security-Policy, so the policy blocks nothing (CWE-693)."
+block_trigger: (?i)['"]Content-Security-Policy-Report-Only['"]
+block_inner: (?i)['"]Content-Security-Policy['"]
+fix: "Set the enforced Content-Security-Policy header as well, and keep Report-Only for a stricter trial policy."

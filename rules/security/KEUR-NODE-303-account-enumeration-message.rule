@@ -1,0 +1,29 @@
+# A login, reset or registration handler answers differently for a known and an unknown account
+# (CWE-204): a response text such as "user not found", "unknown user", "email not found" or
+# "email already registered" tells an attacker which accounts exist, which feeds credential
+# stuffing and targeted phishing.
+# Matched: within 8 lines after a login / signin / register / signup / reset / forgot name, a
+# response text (.send / .json / message: / error: / throw new ...Error / flash) that names the
+# missing or existing account. Not matched: the same text written to a log (logger.info,
+# console.log), texts outside login-like handlers (GET /users/:id answering 404 is normal),
+# differences only in status code or timing (dynamic test or AI review), texts in other languages.
+# Real repositories (122): 0 hits after fixing one shape ('no user name or password' as an input error; anchored on the first window line; e2e paths excluded). Precision on real code is unmeasured.
+# Catalogue D06-017 and D06-016; mestjs fixtures/catalogue/D06-017 and D06-016.
+id: KEUR-NODE-303
+maturity: 3
+title: Login, reset or registration response reveals whether the account exists
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 8
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ e2e/ __tests__/
+patterns:
+  - regex: (?is)^[^\n]*?(?:login|signin|sign-in|register|signup|sign-up|forgot|reset|authenticate).{0,600}?(?:\.send|\.json|\.render|\.status\([^)]*\)\.\w+|\bmessage|\berror|\bflash|new\s+\w*(?:Exception|Error))\s*[(:]?\s*\{?\s*(?:\w+\s*:\s*)?['"`](?:unknown (?:user|account|email)|(?:user|email|account|username|e-mail)(?: name)?\s+(?:not found|does not exist|doesn't exist|is not registered|not registered)|no such (?:user|account)|no (?:user|account|email) (?:found|exists?|with)|(?:user|email|account|username|e-mail)\s+(?:is\s+)?already\s+(?:registered|exists?|in use|taken)|(?:email|username) (?:taken|in use))
+    message: "The response names the missing or existing account, so an attacker can list valid accounts (CWE-204). Answer the same text for both cases."
+fix: "Return one generic message and status for every failure (for example 'invalid credentials' or 'check your email'), and do the work in the background."

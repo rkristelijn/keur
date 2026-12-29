@@ -1,0 +1,25 @@
+# A file that creates an Express app has no four-argument error
+# middleware (CWE-209, CWE-755). Express then answers errors with its default page, which prints
+# the stack trace outside production, and async errors in Express 4 are lost.
+# Matched: a file that calls express() (the app is created there) and contains no
+# (err, req, res, next) handler. The file need not call listen().
+# Not matched: apps whose handler is registered in another file (accepted false positive: it
+# makes this rule advisory), Fastify and Nest apps.
+# Catalogue D08-026; mestjs fixtures/catalogue/D08-026.
+id: KEUR-NODE-341b
+maturity: 4
+title: Express app created without an error middleware
+category: security
+severity: info
+engine: absence
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: express(
+patterns:
+  - regex: \(\s*(?:err|error|e|_err)\w*\s*(?::\s*\w+)?\s*,\s*\w+\s*(?::\s*\w+)?\s*,\s*\w+\s*(?::\s*\w+)?\s*,\s*\w+\s*(?::\s*\w+)?\s*\)|\bsetErrorHandler\b|\bErrorHandler\b|\bErrorFilter\b|\bhttpErrors?\b
+    message: "The app is started without a four-argument error middleware, so Express serves its default error page (CWE-209). Register one after the routes."
+fix: "Add app.use((err, req, res, next) => { ... }) after all routes, and forward async errors with next(err)."

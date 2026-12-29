@@ -1,0 +1,22 @@
+# An Express handler that calls an auth function only when req.path equals one literal (CWE-436).
+# Case, trailing slash and double slash variants (/admin/, /ADMIN) then skip the guard. The fix is
+# router-level mounting (app.use('/admin', auth)). A Next.js middleware variant (nextUrl.pathname
+# startsWith) was dropped: 5 of 5 hits on real repos were benign public-path checks such as
+# '/auth'; the bad Next fixture is a false negative and a typescript-eslint or AI review item.
+# Real repos: 0 hits. Catalogue D04-122; mestjs fixtures/catalogue/D04-122.
+id: KEUR-NEXT-268
+maturity: 3
+title: Express auth applied only when the path equals one literal
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:req|request)\.(?:path|originalUrl|url)\s*===?\s*['"`]/[^'"`]*['"`]\s*\)\s*(?:\{\s*)?return\s+[\w.]*(?:auth|guard|protect|login|authorize|authenticate)\w*\s*\(
+    message: "Auth is applied only when the path equals one literal, so /admin/ or a case variant skips it (CWE-436). Mount the guard on the router (app.use('/admin', auth))."
+fix: "Mount the guard on the route prefix, or normalize (decode, lowercase, strip trailing slashes) before the prefix test."

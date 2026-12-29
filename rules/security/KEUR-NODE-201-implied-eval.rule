@@ -1,0 +1,29 @@
+# Implied eval (CWE-95): the Function constructor, or a timer given a string. new Function(body)
+# and Function(body) compile the argument as code, and setTimeout("code", 0) does the same
+# in browsers and old runtimes. Matched: new Function( and a bare Function( call, and
+# setTimeout / setInterval / setImmediate whose first argument is a string literal or template
+# literal.
+# Not matched (accepted false negatives): a timer given a variable that holds a string
+# (setInterval(code, 1000)) needs types (typescript-eslint no-implied-eval); Function used as a
+# type (type H = Function) has no parenthesis and is not matched.
+# Catalogue D01-052; mestjs fixtures/catalogue/D01-052.
+# Real repos (122, d01-injection-a scan): 67 unique hits, all new Function or string timers on non-literal or code strings in first-party and vendored code. One false positive shape fixed (Function('return this') and other all-literal Function calls); html5shiv minified lines with a literal Function body still match (minified, accepted).
+id: KEUR-NODE-201
+maturity: 3
+title: Implied eval, Function constructor or timer given a string
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015. .min.js .min.mjs .bundle.js bower_components/ /static/js/ /public/js/ /dojo/ /requirejs/ require.js /r.js angular.js underscore.js html5shiv jquery- jquery. /ckeditor/ /test-lib/
+patterns:
+  - regex: (?:\bnew\s+|(?:^|[^\w$.]))Function\s*\(\s*[^\s)]
+    exclude: Function\s*\(\s*(?:['"][^'"]*['"]\s*,?\s*)+\)
+    message: "The Function constructor compiles its argument as code, the same risk as eval (CWE-95)."
+  - regex: (?:^|[^\w$.])(?:setTimeout|setInterval|setImmediate)\s*\(\s*['"`]
+    message: "A timer is given a string, which is evaluated as code like eval (CWE-95)."
+fix: "Pass a function to the timer. Replace new Function with a lookup of known functions or a parser."

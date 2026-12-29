@@ -1,0 +1,32 @@
+# Static file serving over an upload directory or over the project root (CWE-434, CWE-538).
+# Uploaded .html or .svg files served from the web origin run script in the site's origin; serving
+# '.' or __dirname publishes source, .env and package.json.
+# Matched: express.static / ServeStaticModule rootPath over a path containing upload, over '.', '/',
+# __dirname or process.cwd(); a multer destination (or dest) under public, static or www.
+# Not matched: an upload directory outside the static root (the safe form), serving a plain public
+# directory, uploads served through a download handler.
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-011; mestjs fixtures/catalogue/D02-011.
+id: EX-SEC-231
+maturity: 3
+title: Static serving over uploads or the project root, upload destination under public
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?i)\b(?:express\s*\.\s*)?static\s*\([^)\n]*upload
+    message: "Static serving over an upload directory: an uploaded .html or .svg runs in the site's origin (CWE-434). Serve uploads from outside the web root through a download handler."
+  - regex: \bexpress\s*\.\s*static\s*\(\s*(?:['"`](?:\.|\./|/|\.\.|\.\./?)['"`]|__dirname\s*[,)]|process\s*\.\s*cwd\s*\(\s*\)\s*[,)])
+    message: "express.static over the project root publishes source files, .env and package.json (CWE-538). Serve a dedicated public directory."
+  - regex: (?i)\b(?:rootPath|serveRoot)\s*:\s*[^\n,}]*upload
+    message: "ServeStaticModule serves an upload directory: an uploaded .html or .svg runs in the site's origin (CWE-434)."
+  - regex: \b(?:destination|uploadDir|upload_dir)\s*:\s*[^\n,}]*['"`/.](?:public|static|www|wwwroot|webroot)\b
+    exclude: https?:|\bsource\s*:
+    message: "Uploads are written under a statically served directory: an uploaded .html or .svg runs in the site's origin (CWE-434). Store uploads outside the web root."
+fix: "Store uploads outside any static directory and serve them through a handler that sets Content-Disposition: attachment."

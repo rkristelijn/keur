@@ -1,0 +1,27 @@
+# NestJS bootstrap file that creates the app without any ValidationPipe (CWE-20). Without a pipe
+# every @Body() DTO is just a TypeScript type: class-validator decorators are never run.
+# File level: a file calling NestFactory.create that never mentions ValidationPipe (or
+# StandardSchemaValidationPipe, ZodValidationPipe). A pipe bound elsewhere, such as an APP_PIPE
+# provider in the app module or @UsePipes on controllers, is an accepted false positive: that needs
+# a view of several files (AI review).
+# Real repos (122): 22 main files without ValidationPipe, 3 have a pipe elsewhere (APP_PIPE): about 85 percent.
+# Catalogue D02-131; mestjs fixtures/catalogue/D02-131.
+id: KEUR-NEST-233
+maturity: 3
+title: NestJS main file without a global ValidationPipe
+category: security
+severity: warning
+engine: absence
+action: warn
+confidence: 0.5
+skip_comments: true
+# ADR-081: a ValidationPipe registered elsewhere (APP_PIPE in a module) counts.
+refute_ref: FLT-NEST-GLOBAL-VALIDATION
+target:
+  extensions: .ts .js
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ -test.
+  content_contains: NestFactory.create
+patterns:
+  - regex: \b\w*ValidationPipe\b|\bAPP_PIPE\b|\buseGlobalPipes\b
+    message: "The bootstrap file binds no ValidationPipe, so @Body() DTOs are not validated unless a pipe is bound elsewhere (CWE-20)."
+fix: "Call app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))."

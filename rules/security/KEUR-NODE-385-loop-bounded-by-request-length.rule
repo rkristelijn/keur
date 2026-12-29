@@ -1,0 +1,28 @@
+# A loop or lodash iteration bounded by the length of request data inside a route handler
+# (CWE-834). An attacker sends a huge array or an object with a large length and the event loop
+# stalls. Matched, within a 12-line window that starts at a route registration (post, put,
+# patch, get, all, use): for (...; i < req.body.length ...) and _.times(req.body.x.length).
+# Not matched: a window that also compares the same length against a number (length > 1000),
+# uses Math.min, slice or maxItems (the guard), handlers that are named functions registered
+# elsewhere, loops over a copied variable (needs data flow).
+# Catalogue D10-017; mestjs fixtures/catalogue/D10-017.
+# Real repos (122): 0 hits.
+id: KEUR-NODE-385
+maturity: 3
+title: Loop bounded by the length of request data
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 12
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?s)\b(?:post|put|patch|get|all|use)\s*\([\s\S]{0,500}?(?:\bfor\s*\([^;)]*;[^;)]*\b(?:req|request)\.(?:body|query|params)\b[\w.\[\]'"]*\.length\b|\b_\.times\s*\(\s*(?:req|request)\.(?:body|query|params)\b[\w.\[\]'"]*\.length\b)
+    exclude: (?s)\.length\s*(?:>|>=)\s*[\w.]+|\bMath\.min\s*\(|\.slice\s*\(|\bmaxItems\b|\bmaxLength\b
+    message: "A loop is bounded by the length of request data, so a huge array or a forged length stalls the event loop (CWE-834). Check type and length first."
+fix: "Reject or truncate before the loop: if (!Array.isArray(x) || x.length > MAX) return 400."

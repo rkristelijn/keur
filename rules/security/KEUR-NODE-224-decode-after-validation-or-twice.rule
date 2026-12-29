@@ -1,0 +1,34 @@
+# A URL-decoded value is decoded again, or is decoded right inside a header or redirect call
+# (CWE-174, CWE-113). A validation done on the encoded or once-decoded form (a CRLF check, a path
+# allow-list, an open-redirect check) no longer holds for the value that is finally used: %250d%250a
+# survives one decode and becomes %0d%0a after the second.
+# Matched: decodeURIComponent/decodeURI/unescape nested in one call; a variable assigned from a
+# decode and decoded again within the next 3 lines (bare identifier argument); a decode inside the
+# arguments of setHeader, header, redirect, writeHead or location assignment. The two-variable case
+# (a = decode(x); b = decode(y) with y a bare identifier) cannot be told apart without
+# backreferences and is an accepted false positive. Decode-then-validate-then-use in separate
+# statements is not matched.
+# Real repos (122): 1 hit in a minified bundle, none in first-party code.
+# Catalogue D02-064; mestjs fixtures/catalogue/D02-064.
+id: KEUR-NODE-224
+maturity: 3
+title: Value URL-decoded twice or decoded inside a header or redirect call
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.5
+within: window
+window: 3
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?s)\b(?:decodeURIComponent|decodeURI|unescape)\s*\(\s*(?:decodeURIComponent|decodeURI|unescape)\s*\(
+    message: "A value is URL-decoded twice in one expression. A check done on the first decoding no longer holds (CWE-174)."
+  - regex: (?s)\b(?:const|let|var)\s+\w+\s*=\s*(?:decodeURIComponent|decodeURI|unescape)\s*\([^;]*;[^;]*\b(?:decodeURIComponent|decodeURI|unescape)\s*\(\s*[A-Za-z_$][\w$]*\s*\)
+    message: "A decoded value is decoded again. A validation placed between the two decodings is bypassed by double encoding (CWE-174)."
+  - regex: \b(?:setHeader|header|redirect|writeHead|appendHeader)\s*\([^;]*\b(?:decodeURIComponent|decodeURI|unescape)\s*\(
+    message: "A value is URL-decoded inside the header or redirect call, after any validation on its encoded form (CWE-113, CWE-174)."
+fix: "Decode exactly once, before the validation, and use the validated value afterwards."

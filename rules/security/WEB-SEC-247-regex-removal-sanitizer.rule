@@ -1,0 +1,28 @@
+# Unsafe markup removed with one non-recursive replace (CWE-79). s.replace(/<script/gi, '')
+# turns "<scr<scriptipt" into "<script". Same for one-pass removal of on* attributes. Block
+# scope: the replace is flagged when the enclosing function has no loop (while, do, for) that
+# could repeat it until the text is stable. The regex filter is also what catalogue D03-013
+# calls a regex instead of an allowlist sanitizer. Matched: replace of a /<script, </script
+# or on\w+ pattern with an empty string. Not matched: replace to an entity (&lt;), a top-level
+# replace outside any function, or a loop elsewhere in a large enclosing function (accepted
+# false negatives). Use DOMPurify or sanitize-html instead.
+# Catalogue D03-090 and D03-013; mestjs fixtures/catalogue/D03-090 and D03-013. Real repos: see report.
+id: WEB-SEC-247
+maturity: 3
+title: Markup removed with a single-pass regex replace instead of a sanitizer
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: replace
+patterns:
+  - regex: \bfunction\b[^;]*?\)[^{;)]*\{|=>\s*\{
+    message: "Markup (<script or on* attributes) is removed with a single replace pass; nested input such as <scr<scriptipt survives (CWE-79). Use an allowlist sanitizer."
+block_inner: \b(?:while|do|for)\b
+block_trigger: \.replace\s*\(\s*/[^/\n]*(?:<\s*\\?/?\s*script|\\?s?\s?on\\w[+*])[^/\n]*/[gimsuy]*\s*,\s*(?:''|"")
+fix: "Sanitize with DOMPurify or sanitize-html (allowlist) instead of removing patterns with regexes."

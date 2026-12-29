@@ -6,6 +6,7 @@ title: OWASP Top 10 — A01 Broken Access Control + A02 Security Misconfiguratio
 category: security
 severity: warning
 engine: pattern
+skip_comments: true
 target:
   extensions: .ts .js .tsx .jsx .py .java .go .cpp .h
   exclude_paths: test/ node_modules/ vendor/ _test.go

@@ -1,0 +1,26 @@
+# A shell is spawned for a job a library does (CWE-78): exec / execSync with a command that
+# starts with mkdir, rm, cp, mv, cat, tar, zip, unzip, touch, chmod, head, tail or ln. A
+# concatenated or interpolated path turns the file task into shell injection, and the shell adds
+# a process and a platform dependency. Use fs.mkdir, fs.rm, fs.cp, fs.readFile or a tar library.
+# Matched in files that mention child_process (a sandbox or SSH exec of another API is not matched): the command literal (quote or backtick) starts with one of these tools; a fixed
+# command such as git rev-parse HEAD is not matched.
+# Not matched (accepted false negatives): spawn('rm', [...]) and commands held in a variable.
+# Catalogue D01-044; mestjs fixtures/catalogue/D01-044.
+# Real repos (122, d01-injection-a scan): 3 hits: two real execSync('rm -rf ...' + path) and ln -sf calls. One false positive shape fixed (exec of a sandbox API in a file without child_process: 4 hits removed).
+id: KEUR-NODE-202
+maturity: 3
+title: Shell exec used for a file task (mkdir, rm, cp, cat, tar)
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015.
+  content_contains: child_process
+patterns:
+  - regex: (?:^|[^\w$.]|\bchild_process\.|\bcp\.)exec(?:Sync)?\s*\(\s*['"`]\s*(?:mkdir|rm|cp|mv|cat|tar|zip|unzip|touch|chmod|chown|head|tail|ln)\s
+    message: "A shell command does a file task a library can do (mkdir, rm, cp, cat, tar). With a path in the string it is also shell injection (CWE-78)."
+fix: "Use fs.mkdir, fs.rm, fs.cp, fs.readFile or a tar/zip library instead of exec."

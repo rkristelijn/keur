@@ -1,0 +1,29 @@
+# Request or event data is run as code by node:vm (CWE-94). vm.runInContext, runInNewContext,
+# runInThisContext, compileFunction, new vm.Script and new vm.SourceTextModule compile their
+# first argument as JavaScript, and node:vm is not a security boundary (see KEUR-NODE-020).
+# Matched: one of these calls whose first argument starts with req., request., event. or
+# ctx.request. (also inside String(...)), with or without the vm. prefix (destructured import).
+# Not matched (accepted false negatives): the code first copied to a variable (const code =
+# req.body.code; vm.runInNewContext(code)), which needs data flow (semgrep or CodeQL taint);
+# vm2 is KEUR-NODE-204b, the sandbox package KEUR-NODE-204c.
+# Catalogue D01-063; mestjs fixtures/catalogue/D01-063.
+# Real repos (122, d01-injection-a scan): no hits in 122 repos (precision not measurable, fixtures only).
+id: KEUR-NODE-204
+maturity: 3
+title: Request data run as code by node:vm
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015.
+  content_contains: vm
+patterns:
+  - regex: (?:^|[^\w$.])(?:vm\.)?(?:runInContext|runInNewContext|runInThisContext|compileFunction)\s*\(\s*(?:String\s*\(\s*)?(?:req|request|event|ctx\.request)\.
+    message: "Request data is compiled and run as code by node:vm, which is not a security boundary (CWE-94)."
+  - regex: \bnew\s+(?:vm\.)?(?:Script|SourceTextModule)\s*\(\s*(?:String\s*\(\s*)?(?:req|request|event|ctx\.request)\.
+    message: "Request data is compiled as a vm script, which then runs with the rights of the process (CWE-94)."
+fix: "Do not run request data as code. Evaluate a fixed script over validated data, or use a separate process or isolated-vm."

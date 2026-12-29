@@ -1,0 +1,24 @@
+# A Joi schema with unknown(true) validates the request body (CWE-915). See KEUR-NODE-022.
+# Matched when, within a 15-line window, Joi.object(...).unknown(true) is followed by a validate
+# of req.body / request.body. Catalogue D02-054; mestjs fixtures/catalogue/D02-054.
+id: KEUR-NODE-022b
+maturity: 3
+title: Joi schema with unknown(true) validates the request body
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 15
+skip_comments: true
+requires:
+  lang: js ts
+  framework: joi
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?s)\bJoi\s*\.\s*object\s*\([^;]{0,800}?\.unknown\s*\(\s*true\s*\)[\s\S]{0,800}?\.validate(?:Async)?\s*\(\s*(?:req|request|ctx\.request)\.body\b
+    message: "A Joi schema with unknown(true) validates the request body, so extra fields pass validation (CWE-915)."
+fix: "Drop unknown(true) (Joi rejects unknown keys by default) or use stripUnknown for request input."

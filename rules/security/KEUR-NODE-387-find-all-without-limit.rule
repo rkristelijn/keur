@@ -1,0 +1,24 @@
+# A query that returns the whole table or collection (CWE-770). find() / findAll() / findMany()
+# with no arguments, or find({}) with an empty filter, has no server-side maximum, so one
+# request can load every row into memory. Matched: those calls with no argument or an empty
+# object. Not matched: calls with a take, limit or where option, queries built elsewhere,
+# small lookup tables that are meant to be read whole (accepted false positive, hence advisory).
+# KEUR-NODE-387b covers a page size taken from the query string without a maximum.
+# Catalogue D10-019; mestjs fixtures/catalogue/D10-019.
+# Real repos (122): 22 hits at first, 3 after dropping Service receivers (Angular services named find() were false positives) and bundled example-app files; the rest are real unbounded finds.
+id: KEUR-NODE-387
+maturity: 3
+title: find or findAll without a limit
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ example-app/ .min. .component. migrations/ seeds/ seeders/
+patterns:
+  - regex: \b(?:repository|repo|\w+Repository|\w+Repo|\w+Model)\s*\.\s*(?:find|findAll|findMany|findAndCount)\s*\(\s*(?:\{\s*\}\s*)?\)
+    message: "The query has no limit, so one request can load every row (CWE-770). Add take/limit with a server-side maximum."
+fix: "Pass take/limit and cap it with a schema maximum or Math.min."

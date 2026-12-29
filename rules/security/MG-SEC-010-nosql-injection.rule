@@ -12,9 +12,9 @@ target:
   exclude_paths: test/ tests/ vendor/ node_modules/ .git/ build/ dist/
   content_contains: req.
 patterns:
-  - regex: (?:find|findOne|findById|updateOne|deleteOne|countDocuments)\(\s*req\.body
+  - regex: \b(?:find|findOne|findById|updateOne|updateMany|deleteOne|deleteMany|replaceOne|findOneAndUpdate|findOneAndDelete|findOneAndReplace|countDocuments|distinct)\(\s*req\.body
     message: "Passing req.body directly to MongoDB query — NoSQL injection via $gt/$ne operators bypasses auth"
-  - regex: (?:find|findOne)\(\s*req\.query
+  - regex: \b(?:find|findOne|updateOne|updateMany|deleteOne|deleteMany|findOneAndUpdate|findOneAndDelete|countDocuments)\(\s*req\.query
     message: "Passing req.query to MongoDB query — NoSQL injection enables auth bypass ({password: {$ne: ''}})"
   - regex: \$where.*req\.
     message: "$where with user input — allows arbitrary JavaScript execution in MongoDB"

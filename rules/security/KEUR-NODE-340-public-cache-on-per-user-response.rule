@@ -1,0 +1,32 @@
+# A per-user response is marked Cache-Control public (CWE-524). A shared cache (CDN, proxy) may then
+# store the response and serve one user's data to another. Matched within a 10-line window: a
+# Cache-Control header with public in the same handler as req.user / req.session / req.auth, in
+# either order, and a next.config headers() entry whose source is a dashboard, account, admin,
+# profile or settings path with a public Cache-Control value.
+# Not matched: per-user data that is not read through req.user (needs data flow), routes whose auth
+# is applied by middleware only, a missing Cache-Control header on a private response, and
+# Set-Cookie on a public s-maxage response (needs the response object).
+# Catalogue D08-086; mestjs fixtures/catalogue/D08-086.
+# Real-repo result: see the report out/d08-data-errors.tsv.
+id: KEUR-NODE-340
+maturity: 3
+title: Public Cache-Control on a per-user response
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 10
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?s)\bCache-Control['"`]\s*,\s*['"`][^'"`]*\bpublic\b[^'"`]*['"`][\s\S]{0,500}?\b(?:req|request)\.(?:user|session|auth)\b
+    message: "A response built from req.user or req.session is marked Cache-Control public, so a shared cache can serve it to other users (CWE-524)."
+  - regex: (?s)\b(?:req|request)\.(?:user|session|auth)\b[\s\S]{0,500}?\bCache-Control['"`]\s*,\s*['"`][^'"`]*\bpublic\b
+    message: "A response built from req.user or req.session is marked Cache-Control public, so a shared cache can serve it to other users (CWE-524)."
+  - regex: (?s)\bsource\s*:\s*['"`]/(?:dashboard|account|admin|profile|settings|me\b|api/(?:me|user|account|private))[^'"`]*['"`][\s\S]{0,250}?\bCache-Control['"`][\s\S]{0,60}?\bvalue\s*:\s*['"`][^'"`]*\bpublic\b
+    message: "A next.config headers() entry marks an authenticated path Cache-Control public, so a shared cache can store per-user pages (CWE-524)."
+fix: "Send Cache-Control: no-store (or private) on per-user responses; keep public only for data every user may see."

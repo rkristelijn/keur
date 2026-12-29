@@ -1,0 +1,12 @@
+# Named filter (ADR-081): the project registers a CSRF protection middleware (csrf-csrf,
+# csrf-sync, lusca.csrf, tiny-csrf, @fastify/csrf-protection, or the deprecated csurf).
+# For rules about state-changing routes on cookie sessions without a CSRF token.
+id: FLT-CSRF-MIDDLEWARE
+title: Project registers CSRF protection middleware
+generic: true
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+refute: \b(?:doubleCsrf|csrfSync|csurf|tinyCsrf)\s*\(|\blusca\.csrf\s*\(|['"](?:@fastify/csrf-protection|csrf-csrf|csrf-sync)['"]
+refute_scope: project

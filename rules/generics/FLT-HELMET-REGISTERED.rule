@@ -1,0 +1,13 @@
+# Named filter (ADR-081): the project registers helmet (Express, Nest on Express, or
+# @fastify/helmet). Rules about missing security headers on one file use it with
+# refute_ref: FLT-HELMET-REGISTERED, so helmet registered in server.ts or an app factory
+# counts for app.ts. Monorepo caveat: helmet in one app also silences another app.
+id: FLT-HELMET-REGISTERED
+title: Project registers helmet
+generic: true
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+refute: \b(?:helmet|fastifyHelmet)\s*\(|register\s*\(\s*(?:import\s*\(\s*)?['"]@fastify/helmet['"]
+refute_scope: project

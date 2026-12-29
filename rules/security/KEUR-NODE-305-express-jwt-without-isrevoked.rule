@@ -1,0 +1,29 @@
+# express-jwt middleware configured without an isRevoked callback (CWE-613). A leaked or
+# logged-out token stays valid until it expires, because nothing can say "this jti is revoked".
+# Block scope in files that mention express-jwt: the options object of expressjwt({ ... }),
+# expressJwt({ ... }), jwt({ ... }) or an alias such as JWT({ ... }) that sets a secret must
+# contain isRevoked (also as shorthand or a spread). Not matched: options built in a variable,
+# the middleware in another file than the import, tokens with a very short lifetime where
+# revocation is handled by expiry (a design choice: policy finding, so confidence 0.5).
+# Real repositories (122): 0 hits, precision on real code is unmeasured.
+# Catalogue D06-098; mestjs fixtures/catalogue/D06-098.
+id: KEUR-NODE-305
+maturity: 3
+title: express-jwt middleware without an isRevoked callback
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.5
+skip_comments: true
+skip_strings: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: express-jwt
+patterns:
+  - regex: \b(?:expressjwt|expressJwt|expressJWT|jwt|JWT)\s*\(\s*\{
+    message: "express-jwt is configured without isRevoked, so a leaked or logged-out token works until it expires (CWE-613). Add an isRevoked callback that checks a denylist."
+block_inner: \bisRevoked\b|\.\.\.\w+
+block_trigger: \bsecret\s*[:,]
+fix: "Pass isRevoked: async (req, token) => denylist.has(token.payload.jti)."

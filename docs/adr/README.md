@@ -97,6 +97,7 @@ the engine stays minimal) and **ADR-010** (traceability).
 | [078](ADR-078-static-re2-release-binaries.md) | Release binaries link RE2 and Abseil statically | accepted |
 | [079](ADR-079-block-rules-must-reach-block-at.md) | A block rule must be able to block | accepted |
 | [080](ADR-080-vault-home-paths.md) | Vault homes: each PII vault is allowed in its own paths and enforced everywhere else | accepted |
+| [081](ADR-081-refute-counter-evidence.md) | Refute: counter-evidence as a second stage against false positives | accepted |
 
 ## Adding an ADR
 
