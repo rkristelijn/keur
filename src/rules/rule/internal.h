@@ -64,6 +64,7 @@ struct Compiled {
   std::vector<std::unique_ptr<RE2>> exclude_res;
   std::unique_ptr<RE2> block_inner;    // block-absence: required inner regex
   std::unique_ptr<RE2> block_trigger;  // block-absence: optional gate regex
+  std::unique_ptr<RE2> refute;         // ADR-081: file-scope counter-evidence
 };
 
 // block-absence engine (rule/block.cpp): flag a brace-scoped block that opens,

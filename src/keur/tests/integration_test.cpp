@@ -1314,6 +1314,61 @@ SCENARIO("[feature:rule-engine] multiline exclude (pattern-not) suppresses the s
     cleanup_dir(dir);
 }
 
+SCENARIO("[feature:rule-engine] refute drops a finding when counter-evidence is in the file or the project") {  // @proves ADR-081
+    // Second stage against false positives (ADR-081): a rule may name counter-
+    // evidence with `refute:`. Scope `file` (default) drops the rule's findings in
+    // a file whose content matches it; scope `project` drops every finding of the
+    // rule when any file the rule targets matches it (helmet() registered in
+    // server.ts silences "no helmet" in app.ts). Without the evidence it still fires.
+    std::string rdir = create_temp_dir();
+    REQUIRE(!rdir.empty());
+    write_file(rdir + "/F.rule",
+        "id: RF-FILE\ntitle: express app\ncategory: security\nseverity: warning\n"
+        "skip_comments: true\n"
+        "target:\n  extensions: .ts\n"
+        "patterns:\n  - regex: express\\(\\)\n"
+        "refute: disable\\(['\"]x-powered-by['\"]\\)\n");
+    write_file(rdir + "/P.rule",
+        "id: RF-PROJ\ntitle: no helmet here\ncategory: security\nseverity: warning\n"
+        "skip_comments: true\n"
+        "target:\n  extensions: .ts\n"
+        "patterns:\n  - regex: express\\(\\)\n"
+        "refute: helmet\\(\n"
+        "refute_scope: project\n");
+    auto rules = keur::rules_load(rdir);
+    REQUIRE(rules.size() == 2);
+
+    // 1. no counter-evidence anywhere: both fire
+    std::string a = create_temp_dir();
+    write_file(a + "/app.ts", "const app = express();\n");
+    auto fa = keur::rules_scan_dir(rules, a);
+    CHECK(has_rule(fa, "RF-FILE"));
+    CHECK(has_rule(fa, "RF-PROJ"));
+
+    // 2. file scope: evidence in the same file drops RF-FILE there, not in another file
+    std::string b = create_temp_dir();
+    write_file(b + "/app.ts", "const app = express();\napp.disable('x-powered-by');\n");
+    write_file(b + "/other.ts", "const api = express();\n");
+    auto fb = keur::rules_scan_dir(rules, b);
+    int file_hits = 0; for (auto& f : fb) if (f.rule_id == "RF-FILE") { file_hits++; CHECK(f.file.find("other.ts") != std::string::npos); }
+    CHECK(file_hits == 1);
+
+    // 3. project scope: evidence in another file drops RF-PROJ everywhere
+    std::string c = create_temp_dir();
+    write_file(c + "/app.ts", "const app = express();\n");
+    write_file(c + "/server.ts", "app.use(helmet());\n");
+    auto fc = keur::rules_scan_dir(rules, c);
+    CHECK(!has_rule(fc, "RF-PROJ"));
+    CHECK(has_rule(fc, "RF-FILE"));
+
+    // 4. a mention in a comment is not evidence (the rule's own skip_comments applies)
+    std::string d = create_temp_dir();
+    write_file(d + "/app.ts", "const app = express();\n// TODO: app.use(helmet())\n");
+    auto fd = keur::rules_scan_dir(rules, d);
+    CHECK(has_rule(fd, "RF-PROJ"));
+    for (auto* x : {&rdir, &a, &b, &c, &d}) cleanup_dir(*x);
+}
+
 SCENARIO("[feature:rule-engine] multiline evaluates every pattern, each with its own exclude and message") {  // @proves engine-multiline
     // A multiline rule may list several cross-line shapes. Each pattern is
     // matched over the window on its own, with its own exclude and message, the

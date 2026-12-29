@@ -104,6 +104,26 @@ Encode the STRUCTURE: AWS keys are `AKIA[0-9A-Z]{16}`; a generic secret is
 broad-but-anchored pattern (keyword-anchored, length-bounded to dodge normal
 constants) over a narrow one. Think about false positives before you answer.
 
+## Counter-evidence: `refute` (second stage against false positives)
+
+Some false positives are refuted by something outside the matched line or window: helmet
+registered in another file, the security plugin in the root ESLint config, the header turned
+off in a different bootstrap file. A rule names that counter-evidence (ADR-081):
+
+```yaml
+refute: \bhelmet\s*\(
+refute_scope: project      # file (default) | project
+```
+
+- `file`: the rule's findings in a file are dropped when that file matches `refute`.
+- `project`: the rule does not run when any file it targets (same `extensions`, `filenames`,
+  `exclude_paths`) matches `refute`. In the hook this is the whole repo, not only the staged
+  files.
+- `refute` sees the same text as the rule: with `skip_comments` a commented mention is not
+  evidence.
+- Prefer `file` scope. A project-scope refute can hide a real finding in a monorepo where one
+  app has the counter-evidence and another does not; say so in the rule header.
+
 ## Engines
 
 ### `pattern` (default)

@@ -145,6 +145,11 @@ struct Rule {
   std::string message;     // optional: default finding message (fallback for patterns without their own)
   std::string block_inner;    // block-absence: regex that MUST appear inside the block
   std::string block_trigger;  // block-absence: optional gate — only check blocks containing this
+  // ADR-081 second stage against false positives: counter-evidence that drops the
+  // rule's findings. `refute_scope` "file" (default): the finding's own file matches;
+  // "project": any file the rule targets in the repo fileset matches.  ADR-081
+  std::string refute;
+  std::string refute_scope;
   int min_count = 0;          // count engine: fire only at >= this many matches (ADR-014)
   // Maturity band (ADR-026): the LOWEST project level (1..5) at which this rule
   // gates. keur activates a rule when its maturity <= the project's chosen level

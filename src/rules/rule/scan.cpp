@@ -203,6 +203,52 @@ void eval_max_dir_files(const std::vector<const Rule*>& rules,
   }
 }
 
+// --- ADR-081: refute, the second stage against false positives -------------
+// A rule may name counter-evidence (`refute:`). These helpers decide which files
+// a rule looks at and what text it sees, so refute matches exactly like the rule.
+// @implements ADR-081
+
+// Does the rule's target select this file? Mirrors the per-file dispatch: no
+// target = every file; otherwise an exact basename or an extension (also a
+// compound one such as .test.ts), then exclude_paths.
+bool rule_targets_file(const Rule& r, const std::string& rel) {
+  const std::string anchored = "/" + rel;
+  for (auto& e : r.target.exclude_paths)
+    if (anchored.find(e) != std::string::npos) return false;
+  if (r.target.extensions.empty() && r.target.filenames.empty()) return true;
+  const std::string base = basename_of(rel);
+  for (auto& fn : r.target.filenames) if (fn == base) return true;
+  for (auto& e : r.target.extensions) if (ends_with(rel, e)) return true;
+  return false;
+}
+
+// The text the rule matches against: comments (and strings) stripped by its own
+// flags, so a mention in a comment is never counter-evidence for a rule that
+// ignores comments.
+std::string rule_view(const Rule& r, const std::string& rel, const std::string& content) {
+  if (r.skip_comments || r.skip_strings) {
+    if (const LangSyntax* syntax = lang_syntax(get_ext(rel)))
+      return r.skip_strings ? strip_comments_and_strings(content, syntax)
+                            : strip_comments(content, syntax);
+  }
+  return content;
+}
+
+// Project scope: counter-evidence in any file of the fileset the rule targets.
+// The fileset is the repo-wide one when the caller passes it (ADR-052), so a
+// commit that only touches app.ts still sees helmet() in server.ts.
+bool refuted_in_project(const Rule& r, const RE2& re,
+                        const std::vector<std::pair<std::string, std::string>>& files) {
+  for (auto& [rel, abs] : files) {
+    if (!rule_targets_file(r, rel)) continue;
+    std::ifstream f(abs);
+    if (!f.is_open()) continue;
+    std::string content((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    if (RE2::PartialMatch(rule_view(r, rel, content), re)) return true;
+  }
+  return false;
+}
+
 std::vector<RuleFinding> scan_impl(const std::vector<Rule>& rules,
                                    const std::vector<std::pair<std::string, std::string>>& files,
                                    const Facts& facts,
@@ -232,6 +278,27 @@ std::vector<RuleFinding> scan_impl(const std::vector<Rule>& rules,
     if (r.engine == "composite" || r.has_composite) { composite_rules.push_back(&r); continue; }
     if (!requires_satisfied(r, facts)) continue;  // guard failed → skip entirely
     active.push_back(&r);
+  }
+
+  // ADR-081 project-scope refute: a rule whose counter-evidence exists anywhere in
+  // the targeted fileset does not run at all. File scope is checked per file below.
+  {
+    RE2::Options ropt;
+    ropt.set_log_errors(false);
+    std::vector<const Rule*> kept;
+    for (auto* rp : active) {
+      const Rule& r = *rp;
+      if (!r.refute.empty() && r.refute_scope == "project") {
+        RE2 re(r.refute, ropt);
+        if (!re.ok()) std::cerr << "keur: invalid refute in rule " << r.id << ": " << re.error() << "\n";
+        else if (refuted_in_project(r, re, flfiles)) continue;
+      } else if (!r.refute_scope.empty() && r.refute_scope != "file" && r.refute_scope != "project") {
+        std::cerr << "keur: unknown refute_scope '" << r.refute_scope << "' in rule " << r.id
+                  << " (use file or project; treated as file)\n";
+      }
+      kept.push_back(rp);
+    }
+    active.swap(kept);
   }
 
   // extension / filename index for dispatch; rules with no target run on all.
@@ -287,6 +354,12 @@ std::vector<RuleFinding> scan_impl(const std::vector<Rule>& rules,
       auto bt = std::make_unique<RE2>(r.block_trigger, opt);
       if (bt->ok()) c.block_trigger = std::move(bt);
       else std::cerr << "keur: invalid block_trigger in rule " << r.id << ": " << bt->error() << "\n";
+    }
+    // ADR-081 file-scope refute (project scope was settled before compiling).
+    if (!r.refute.empty() && r.refute_scope != "project") {
+      auto rf = std::make_unique<RE2>(r.refute, opt);
+      if (rf->ok()) c.refute = std::move(rf);
+      else std::cerr << "keur: invalid refute in rule " << r.id << ": " << rf->error() << "\n";
     }
     to_compiled[&r] = compiled.size();
     compiled.push_back(std::move(c));
@@ -405,6 +478,28 @@ std::vector<RuleFinding> scan_impl(const std::vector<Rule>& rules,
         static std::unordered_set<std::string> warned;
         if (warned.insert(engine).second)
           std::cerr << "keur: unsupported engine '" << engine << "' (rule " << r->id << ")\n";
+      }
+    }
+
+    // ADR-081 file-scope refute: drop this file's findings of a rule whose
+    // counter-evidence is in the same file, matched on the rule's own view.
+    if (findings.size() > before) {
+      std::unordered_set<std::string> refuted;
+      for (auto* r : filtered) {
+        auto& c = compiled[to_compiled[r]];
+        if (!c.refute) continue;
+        const std::string& view =
+            (r->skip_strings && !comments_strings_content.empty())   ? comments_strings_content
+            : (r->skip_comments && !comments_only_content.empty())   ? comments_only_content
+                                                                     : content;
+        if (RE2::PartialMatch(view, *c.refute)) refuted.insert(r->id);
+      }
+      if (!refuted.empty()) {
+        std::vector<RuleFinding> kept;
+        for (size_t i = before; i < findings.size(); i++)
+          if (!refuted.count(findings[i].rule_id)) kept.push_back(std::move(findings[i]));
+        findings.resize(before);
+        for (auto& k : kept) findings.push_back(std::move(k));
       }
     }
 
