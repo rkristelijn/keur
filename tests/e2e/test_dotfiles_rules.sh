@@ -67,6 +67,9 @@ expect silent DOT-002 "commented line in zshrc"    zshrc     '# export GITHUB_TO
 expect silent DOT-002 "inline comment in zshrc"    zshrc     'echo ok # export GITHUB_TOKEN=abcd1234efgh5678'
 expect silent DOT-002 "comment right after ;"      zshrc     'echo ok;# export GITHUB_TOKEN=abcd1234efgh5678'
 expect fire   DOT-002 "# inside a quoted secret"   zshrc     'export DB_PASSWORD="pa#ss-word-123"'
+expect fire   DOT-002 "semicolon after the value"  zshrc     'export API_KEY="s3cr3t-value-123";'
+expect fire   DOT-002 "command after the value"    zshrc     'export API_KEY=abcd1234efgh5678 && echo set'
+expect silent DOT-002 "command substitution"       zshrc     'export API_KEY=abcd1234$(pass show api)'
 
 # DOT-003: machine state dumps.
 expect fire   DOT-003 "dconf dump"                 dconf-dump.ini '[org/gnome]'
@@ -77,6 +80,8 @@ expect fire   DOT-004 "ln -sf in install.sh"       install.sh 'ln -sf "$SRC" "$D
 expect fire   DOT-004 "ln -s -f in install.sh"     install.sh 'ln -s -f "$SRC" "$DST"'
 expect silent DOT-004 "ln -s with backup first"    install.sh 'ln -s "$SRC" "$DST"'
 expect silent DOT-004 "ln -sfb --backup"           install.sh 'ln -sfb --backup=numbered "$SRC" "$DST"'
+expect fire   DOT-004 "--backup=none is no backup" install.sh 'ln -sf --backup=none "$SRC" "$DST"'
+expect silent DOT-004 "--backup without a mode"    install.sh 'ln -sf --backup "$SRC" "$DST"'
 expect silent DOT-004 "ln -sf in an app script"    deploy.sh  'ln -sf a b'
 expect silent DOT-004 "commented line in install"  install    '# ln -sf "$SRC" "$DST"'
 expect silent DOT-004 "ln -sfb without --backup"   install.sh 'ln -sfb "$SRC" "$DST"'
@@ -88,6 +93,9 @@ expect fire   DOT-005 "install into .git/hooks"    install.sh 'cp pre-commit .gi
 expect fire   DOT-005 "redirect into .git/hooks"   install.sh 'printf "%s\n" "#!/bin/sh" > .git/hooks/pre-push'
 expect silent DOT-005 "no hook path"               install.sh 'echo done'
 expect silent DOT-005 "only inspects the dir"      install.sh 'test -d .git/hooks/ && echo hooks-found'
+expect silent DOT-005 "hook only as the source"    install.sh 'cp .git/hooks/pre-commit /tmp/pre-commit.bak'
+expect fire   DOT-005 "cp -t into .git/hooks"      install.sh 'cp -t .git/hooks/ pre-commit pre-push'
+expect fire   DOT-005 "ln -s into .git/hooks"      install.sh 'ln -s ../../hooks/pre-commit .git/hooks/pre-commit'
 expect silent DOT-005 "commented line in Makefile" Makefile   '# cp pre-commit .git/hooks/pre-commit'
 expect silent DOT-005 "inline comment in Makefile" Makefile   '	echo hooks # cp pre-commit .git/hooks/pre-commit'
 expect silent DOT-005 "comment right after ;"      install.sh 'true;# cp pre-commit .git/hooks/pre-commit'
