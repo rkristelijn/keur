@@ -1,0 +1,26 @@
+# User Markdown rendered with raw HTML allowed or without a sanitizer (CWE-79). Two shapes:
+# markdown-it created with { html: true }, and marked(...) / marked.parse(...) whose result is
+# not wrapped directly in another call (such as DOMPurify.sanitize(marked(x)) or
+# sanitizeHtml(marked.parse(x))). Accepted false negatives: the result sanitized later through
+# a variable (reported as a false positive instead), showdown, remark with rehype-raw, and
+# javascript: links inside Markdown.
+# Catalogue D03-071; mestjs fixtures/catalogue/D03-071. Real repos: see report.
+id: WEB-SEC-250
+maturity: 3
+title: Markdown rendered with raw HTML enabled or without a sanitizer
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: mark
+patterns:
+  - regex: (?i)\b(?:new\s+MarkdownIt|markdownit|markdown-it)\s*\(\s*\{[^}]*\bhtml\s*:\s*true\b
+    message: "markdown-it with html: true passes raw HTML from the Markdown source into the page (CWE-79). Keep html: false or sanitize the output."
+  - regex: (?:^|[=:,;{]\s*|\breturn\s+|\+\s*)marked(?:\.parse(?:Inline)?)?\s*\(
+    message: "marked output is used without a sanitizer. marked does not sanitize, so raw HTML in user Markdown reaches the page (CWE-79). Wrap it in DOMPurify.sanitize or sanitize-html."
+fix: "Wrap the rendered HTML in DOMPurify.sanitize (or sanitize-html), and keep html: false for markdown-it."

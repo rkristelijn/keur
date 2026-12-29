@@ -1,0 +1,24 @@
+# A logout handler only clears the cookie (CWE-613). The JWT itself stays valid until it expires,
+# so a stolen copy still works after the user logged out. Silenced when the window shows a
+# server-side revocation: a deny-list, jti, token version, session destroy or store write.
+# Advisory: with short-lived tokens this can be an accepted risk.
+# Catalogue D06-097; mestjs fixtures/catalogue/D06-097.
+id: EX-SEC-037
+maturity: 3
+title: Logout only clears the cookie, the token stays valid
+category: security
+severity: info
+engine: multiline
+action: advisory
+confidence: 0.5
+within: window
+window: 4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+patterns:
+  - regex: ['"][^'"\n]*logout['"][\s\S]{0,200}?\bclearCookie\s*\(
+    exclude: (?i)deny|revoke|blacklist|blocklist|\bjti\b|tokenVersion|destroy\s*\(|\.del\s*\(|\.set\s*\(|invalidate
+    message: "Logout only clears the cookie; the JWT stays valid until it expires (CWE-613). Revoke it server-side (deny-list by jti or a token version)."
+fix: "On logout, store the jti in a deny-list until exp, or bump the user's token version."

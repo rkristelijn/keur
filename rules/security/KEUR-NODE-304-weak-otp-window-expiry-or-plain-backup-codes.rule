@@ -1,0 +1,35 @@
+# One-time code settings that are too loose (CWE-308, CWE-307): an otplib / speakeasy TOTP window
+# above 1 (each extra step accepts a code from another 30 seconds, and multiplies the guess
+# chance), an OTP / verification code expiry constant above 10 minutes, and backup codes inserted
+# into a store as plain codes instead of hashes.
+# Matched: authenticator.options / totp.options / totp.verify with window: 2 or more; names with
+# otp, totp, mfa, verification and expiry, ttl or lifetime in minutes or seconds with a number
+# over 10 minutes; backup / recovery code inserts with a codes field and no hash on the line.
+# Not matched: an expiry given as an expression (60 * 60), a window given as an array [past,
+# future], single use (needs data flow), hashing done in another function, a constant named in
+# milliseconds. A window of 1 and an expiry of 10 minutes or less are the accepted shapes.
+# Real repositories (122): 0 hits, precision on real code is unmeasured.
+# Catalogue D06-032; mestjs fixtures/catalogue/D06-032.
+id: KEUR-NODE-304
+maturity: 3
+title: OTP window above 1, OTP expiry over 10 minutes or plain backup codes
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:authenticator|totp|hotp)\.(?:options\s*=|verify\s*\(|check\w*\s*\(|resetOptions|allInOne)[^;]*\bwindow\s*:\s*(?:[2-9]|\d{2,})\b
+    message: "The TOTP window is above 1. Every extra step accepts one more valid code and weakens the 6-digit code (CWE-308). Use window 1 at most."
+  - regex: (?i)\b\w*(?:otp|totp|mfa|verification|verify|2fa)\w*(?:expir\w*|ttl|lifetime|valid\w*)\w*(?:min\w*)\s*[:=]\s*(?:[2-9]\d|1[1-9]|\d{3,})\b
+    message: "A one-time code is valid for more than 10 minutes. A short lifetime limits guessing and replay (CWE-308). Use 10 minutes or less."
+  - regex: (?i)\b\w*(?:otp|totp|mfa|verification|verify|2fa)\w*(?:expir\w*|ttl|lifetime|valid\w*)\w*(?:sec\w*)\s*[:=]\s*(?:60[1-9]|6[1-9]\d|[7-9]\d\d|\d{4,})\b
+    message: "A one-time code is valid for more than 10 minutes. A short lifetime limits guessing and replay (CWE-308). Use 10 minutes or less."
+  - regex: (?i)\b(?:backup|recovery)\w*\.(?:insert\w*|create\w*|save|set|upsert)\s*\(\s*\{[^}]*\b(?:codes|backupCodes|recoveryCodes)\b\s*[,:}]
+    exclude: (?i)hash|bcrypt|argon|scrypt|sha\d*|digest|encrypt
+    message: "Backup codes are stored as plain codes. Store a hash, like a password (CWE-257, CWE-308)."
+fix: "Use window 1, keep one-time codes valid for 10 minutes at most, single use, and store only hashes of backup codes."

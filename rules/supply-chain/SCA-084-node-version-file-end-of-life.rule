@@ -1,0 +1,18 @@
+# .nvmrc or .node-version pins an end-of-life Node.js line (CWE-1104). The version list follows
+# the Node.js release schedule (20 and older, 21, 23, 25 are end of life as of 2026-12; review
+# every April and October against https://github.com/nodejs/Release).
+# Catalogue D12-029; mestjs fixtures/catalogue/D12-029.
+id: SCA-084
+maturity: 3
+title: .nvmrc or .node-version pins an end-of-life Node.js line
+category: supply-chain
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.8
+target:
+  filenames: .nvmrc .node-version
+patterns:
+  - regex: ^\s*v?(?:1?[0-9]|2[0135])(?:\.\d+){0,2}\s*$
+    message: "The pinned Node.js line is end of life; it receives no security fixes (CWE-1104)."
+fix: "Pin 24 (LTS), or 22 until 2027-04-30."

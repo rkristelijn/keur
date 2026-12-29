@@ -1,0 +1,21 @@
+# Handlebars and Mustache print a value unescaped with triple braces {{{x}}} or {{& x}}
+# (CWE-79). Matched in .hbs .handlebars .mustache template files only. Comments ({{! }},
+# {{!-- --}}) do not start with a value tag and are not matched. Templates embedded in .html or
+# in JS strings are an accepted false negative.
+# Catalogue D03-047; mestjs fixtures/catalogue/D03-047. Real repos: see report.
+id: WEB-SEC-241
+maturity: 4
+title: Handlebars or Mustache prints an unescaped variable
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+target:
+  extensions: .hbs .handlebars .mustache
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \{\{\{\s*[\w@./$-]+[^}]*\}\}\}|\{\{\s*&\s*[\w@./$-]+
+    exclude: \{\{\{\s*(?:body|contents?|yield)\s*\}\}\}
+    message: "Triple braces or {{& x}} print the value without HTML escaping (CWE-79). Use {{x}} unless the value is sanitized HTML."
+fix: "Use double braces so the value is escaped, or sanitize the HTML on the server before it reaches the template."

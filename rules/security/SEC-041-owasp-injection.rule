@@ -17,6 +17,7 @@ patterns:
   - regex: f\"SELECT
     message: "A05 SQL f-string interpolation — use parameterized queries, not string formatting"
   - regex: \$\{req\.
+    exclude: \$(?:query|execute)Raw\s*`|\bPrisma\s*\.\s*sql\s*`|\bsql\s*`
     message: "A05 Template injection — user input in template literal enables code execution"
   - regex: innerHTML
     message: "A05 XSS via innerHTML — use textContent or a sanitizer (DOMPurify) instead"

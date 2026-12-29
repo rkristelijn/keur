@@ -1,0 +1,26 @@
+# A Prisma model whose only key is an autoincrement integer (CWE-639). Sequential ids are
+# guessable, so when they appear in URLs every record can be enumerated. Block scope: a model
+# with @id @default(autoincrement()) and no uuid, cuid or other random field.
+# Not matched: models that also carry a random public id (@default(uuid()), cuid(), nanoid via
+# dbgenerated). Whether the id is really public is unknown to keur, so this is advisory only:
+# most internal tables use autoincrement ids on purpose, and an unguessable id is only a second
+# layer behind a real ownership check.
+# TypeORM is KEUR-NODE-261b. Catalogue D04-053; mestjs fixtures/catalogue/D04-053.
+id: KEUR-NODE-261
+maturity: 3
+title: Prisma model with an autoincrement id and no random public id
+category: security
+severity: info
+engine: block-absence
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .prisma
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ vendor/
+patterns:
+  - regex: ^\s*model\s+\w+\s*\{
+    message: "A model uses an autoincrement id and has no random public id (uuid, cuid). If the id appears in URLs the records can be enumerated (CWE-639)."
+block_trigger: @default\(\s*autoincrement\s*\(\s*\)\s*\)
+block_inner: @default\(\s*(?:uuid|cuid|dbgenerated|nanoid)\b|\bgen_random_uuid
+fix: "Expose a random public id (uuid or cuid column with @unique) and keep the integer key internal. Check ownership in every handler anyway."

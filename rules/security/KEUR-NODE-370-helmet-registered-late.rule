@@ -1,0 +1,31 @@
+# helmet registered after the routes or after listen() (CWE-693). Express and Nest run middleware
+# in registration order, so responses from routes mounted earlier never get the headers, and a use()
+# after listen() on a Nest app is too late for the first requests.
+# Matched (window of 25 lines): app.use(router|routes|...Router|...Routes) or app.listen() /
+# app.init() followed by app.use(helmet ...). Deliberately not matched: helmet after other
+# middleware such as cors() or json() (usually harmless), mounted sub-routers with other names, and
+# app objects with other variable names than app or server (accepted false negatives).
+# Catalogue D09-003; mestjs fixtures/catalogue/D09-003. The disabled options of the same fixture are
+# KEUR-NODE-360.
+# Real-repo result: see KEUR-NODE-370 in the batch report (out/d09-headers-runtime.tsv).
+id: KEUR-NODE-370
+maturity: 3
+title: helmet registered after the routes or after listen
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 25
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: helmet
+patterns:
+  - regex: (?s)\b(?:app|server)\s*\.\s*use\s*\(\s*(?:['"`][^'"`]*['"`]\s*,\s*)?\w*(?:[rR]outes?|[rR]outer)\w*\s*\)[^;]*;[\s\S]{0,800}?\b(?:app|server)\s*\.\s*use\s*\(\s*helmet\b
+    message: "helmet is registered after the routes, so responses from those routes get no security headers (CWE-693)."
+  - regex: (?s)\b(?:app|server)\s*\.\s*(?:listen|init)\s*\([^;]*;[\s\S]{0,800}?\b(?:app|server)\s*\.\s*use\s*\(\s*helmet\b
+    message: "helmet is registered after listen()/init(), so early requests are served without security headers (CWE-693)."
+fix: "Register app.use(helmet()) before the routes and before listen()."

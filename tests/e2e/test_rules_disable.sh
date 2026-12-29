@@ -81,4 +81,18 @@ else
 fi
 rm -rf "$fresh"
 
+# 8. a disabled id that no rule has any more (renamed) must warn, not pass silently.
+#    The family (T-DIS) still exists, so the id is clearly a stale keur id.
+#    HOME and XDG_CONFIG_HOME are isolated: global and repo disabled lists are merged, so a
+#    stale id in the user's own config would otherwise make the "quiet" check fail.
+# @proves KEUR-DISABLED.stale
+iso_home="$(mktemp -d)"
+printf '[rules]\ndisabled = ["T-DIS-001_OLD"]\n' > "$tmp/keur.toml"
+warn="$(cd "$tmp" && HOME="$iso_home" XDG_CONFIG_HOME="$iso_home/.config" KEUR_RULES_DIRS="$tmp/rules" "$BINARY" scan "$tmp" 2>&1 >/dev/null | grep -c "T-DIS-001_OLD.*no loaded rule")"
+[[ "$warn" -ge 1 ]] && ok "stale disabled id warns on stderr" || fail "stale disabled id did not warn"
+printf '[rules]\ndisabled = ["T-DIS-001"]\n' > "$tmp/keur.toml"
+quiet="$(cd "$tmp" && HOME="$iso_home" XDG_CONFIG_HOME="$iso_home/.config" KEUR_RULES_DIRS="$tmp/rules" "$BINARY" scan "$tmp" 2>&1 >/dev/null | grep -c "no loaded rule")"
+[[ "$quiet" -eq 0 ]] && ok "valid disabled id stays quiet" || fail "valid disabled id warned"
+rm -rf "$iso_home"
+
 summary

@@ -1,0 +1,23 @@
+# A Next.js route handler (route.ts, route.js) reads the request body and never validates it
+# (CWE-20). File level: the file calls request.json(), req.json() or request.formData() and no line
+# parses or validates (parse, safeParse, validate...). The shape that reaches a database call is
+# worst, but the validation may also sit in a helper (accepted false positive).
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-092; mestjs fixtures/catalogue/D02-092. Server Actions are KEUR-NEXT-229.
+id: KEUR-NEXT-229b
+maturity: 3
+title: Route handler reads the request body without schema validation
+category: security
+severity: warning
+engine: absence
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  filenames: route.ts route.js route.tsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: request.json()
+patterns:
+  - regex: \.\s*(?:safeParse|parse|parseAsync|safeParseAsync|validate|validateSync|validateAsync|cast|assert)\s*\(|\b(?:parse|safeParse|validate\w*|assert\w*)\s*\(|\btypeof\s+\w+\s*[!=]==
+    message: "The route handler reads a request body and never parses or validates it (CWE-20). Parse it with a zod or valibot schema."
+fix: "Parse the body with a schema (zod safeParse) and return 400 on failure."

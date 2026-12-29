@@ -1,0 +1,30 @@
+# An HTTP client set explicitly to follow redirects (CWE-918). A redirect from a validated host
+# can point at an internal address and bypass the URL allowlist. Matched: fetch redirect: 'follow',
+# axios maxRedirects set to a number above 0, got followRedirect: true, undici maxRedirections
+# above 0. Not matched: the library defaults (fetch and axios follow by default, so a call with
+# no option is an accepted false negative), redirect: 'manual' or 'error', maxRedirects: 0.
+# Whether the relay of the raw body to the client matters needs data flow and is not checked.
+# Catalogue D05-008; mestjs fixtures/catalogue/D05-008.
+# Real repos (122): 4 hits, all explicit follow settings (fetch redirect: 'follow' in an image proxy and twice in Signal, axios maxRedirects: 5); read as true positives of the shape, none fixed.
+id: KEUR-NODE-282
+maturity: 3
+title: HTTP client explicitly follows redirects
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \bredirect\s*:\s*['"`]follow['"`]
+    message: "fetch is set to follow redirects, so a redirect can lead to an internal address (CWE-918). Use redirect: 'manual' and validate the Location."
+  - regex: \bmaxRedirects\s*:\s*(?:[1-9]\d*)\b
+    message: "axios follows redirects (maxRedirects above 0), so a redirect can lead to an internal address (CWE-918). Use maxRedirects: 0 and validate the Location."
+  - regex: \bfollowRedirects?\s*:\s*true\b
+    message: "The HTTP client follows redirects, so a redirect can lead to an internal address (CWE-918)."
+  - regex: \bmaxRedirections\s*:\s*(?:[1-9]\d*)\b
+    message: "undici follows redirects (maxRedirections above 0), so a redirect can lead to an internal address (CWE-918)."
+fix: "Disable redirects (redirect: 'manual', maxRedirects: 0, followRedirect: false) and validate the Location before following it."

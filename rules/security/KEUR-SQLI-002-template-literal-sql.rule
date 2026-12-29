@@ -17,12 +17,14 @@ severity: critical
 engine: pattern
 # @implements ADR-079: action warn, confidence is below the default block-at 0.85 (block never fired).
 action: warn
+# An interpolated ALL_CAPS constant (a table name such as ${TABLE}) is not a value and is not
+# matched; the group is case-sensitive inside the (?i) pattern.
 # skip_comments intentionally OFF: keur's skip_comments blanks matched
 # code on .ts/.js (verified 2026-09-26, same bug that killed SEC-038).
 target:
   extensions: .js .ts
 patterns:
-  - regex: (?i)\b(?:execute|query|prepare|raw|run|all|get|exec)\s*\(\s*`[^`]*\b(?:select|insert|update|delete|drop|union|where|from)\b[^`]*\$\{[^}]+\}
+  - regex: (?i)\b(?:execute|query|prepare|raw|run|all|get|exec)\s*\(\s*`[^`]*\b(?:select|insert|update|delete|drop|union|where|from)\b[^`]*\$\{\s*(?-i:[a-z_$]|[A-Z][a-z0-9])[^}]*\}
     message: A SQL query sink is called with a template literal that interpolates a value (${...}) directly into the SQL — potential SQL injection (CWE-89). Use parameterised queries with bound placeholders (?, $1) instead of template interpolation.
 confidence: 0.8
 fix: Use parameterised queries or an ORM with bound parameters. Replace `db.prepare(`... ${x}`)` with `db.prepare('... ?').get(x)`.

@@ -1,0 +1,26 @@
+# helmet CSP with useDefaults: false and no defaultSrc (CWE-693). See WEB-SEC-368. helmet's
+# defaults carry default-src, frame-ancestors and form-action; dropping them leaves every
+# directive that is not listed unrestricted.
+# Block scope: a contentSecurityPolicy: { ... } block that sets useDefaults: false must contain
+# defaultSrc (or 'default-src'). Deliberately not matched: useDefaults left at true.
+# Catalogue D09-022; mestjs fixtures/catalogue/D09-022.
+# Real-repo result: see WEB-SEC-368b in the batch report (out/d09-headers-runtime.tsv).
+id: WEB-SEC-368b
+maturity: 3
+title: helmet CSP with useDefaults false and no defaultSrc
+category: security
+severity: info
+engine: block-absence
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: useDefaults
+patterns:
+  - regex: \bcontentSecurityPolicy\s*:\s*\{
+    message: "This helmet CSP turns the defaults off and sets no defaultSrc, so unlisted directives are unrestricted (CWE-693)."
+block_trigger: \buseDefaults\s*:\s*false\b
+block_inner: \bdefaultSrc\b|['"]default-src['"]
+fix: "Set defaultSrc: [\"'self'\"] (and frameAncestors, formAction), or keep useDefaults: true."

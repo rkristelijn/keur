@@ -1,0 +1,32 @@
+# A type assertion on data that comes from outside (CWE-20). `as T` tells the compiler to
+# trust a value nobody checked, so a wrong shape fails later or is used unvalidated. Matched:
+# JSON.parse(...) as T, response .json() as T and req.body / req.query / req.params as T
+# (also as unknown as T).
+# Not matched: as const, `as unknown` alone, assertions on other expressions, non-null
+# assertions (!), values that reach the assertion through a variable (needs data flow: use the
+# typescript-eslint rule no-unsafe-type-assertion or a taint rule).
+# Catalogue D10-086; mestjs fixtures/catalogue/D10-086.
+# Real repos (122): 187 hits at first, 167 after excluding as unknown and as const; read as true positives of the shape (JSON.parse, res.json and req.body asserted without validation).
+id: KEUR-NODE-386
+maturity: 4
+title: Type assertion on JSON.parse result, response body or request data
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .tsx .mts .cts
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .d.ts
+patterns:
+  - regex: \bJSON\s*\.\s*parse\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*\)?\s*as\s+(?:unknown\s+as\s+)?[A-Za-z_{\[(]
+    exclude: \bas\s+(?:unknown|const)\s*(?:[;,)\]}]|$)
+    message: "JSON.parse result is asserted to a type, so nothing checks the shape (CWE-20). Parse it with a schema (zod, valibot, ajv)."
+  - regex: \.\s*json\s*\(\s*\)\s*\)*\s*as\s+(?:unknown\s+as\s+)?[A-Za-z_{\[(]
+    exclude: \bas\s+(?:unknown|const)\s*(?:[;,)\]}]|$)
+    message: "A response body is asserted to a type, so nothing checks the shape (CWE-20). Parse it with a schema."
+  - regex: \b(?:req|request)\s*\.\s*(?:body|query|params)\s*\)?\s*as\s+(?:unknown\s+as\s+)?[A-Za-z_{\[(]
+    exclude: \bas\s+(?:unknown|const)\s*(?:[;,)\]}]|$)
+    message: "Request data is asserted to a type, so nothing checks the shape (CWE-20). Validate it with a schema or a DTO pipe."
+fix: "Validate with a schema and use its inferred type instead of `as T`."

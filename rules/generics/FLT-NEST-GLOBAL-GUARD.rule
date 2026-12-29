@@ -1,0 +1,12 @@
+# Named filter (ADR-081): the Nest app registers a global guard (APP_GUARD provider or
+# app.useGlobalGuards), so a controller or route without @UseGuards is still protected.
+# For rules about routes without a guard. A global guard that allows everything is not detected.
+id: FLT-NEST-GLOBAL-GUARD
+title: Nest app registers a global guard
+generic: true
+skip_comments: true
+target:
+  extensions: .ts
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+refute: \bprovide\s*:\s*APP_GUARD\b|\.useGlobalGuards\s*\(
+refute_scope: project

@@ -1,0 +1,33 @@
+# Numeric request input that is coerced but not range checked (CWE-1284). NaN, negative numbers,
+# 1e9 or a fractional value then reach a size, an index or a page limit: Buffer.alloc(1e9) exhausts
+# memory, limit(-1) returns everything.
+# Matched: a size-like field (limit, offset, page, size, take, skip, count ...) set to z.coerce.number() with no .int/.min/.max/... (measured: any coerce.number is mostly DB row parsing); a variable
+# assigned from parseInt/Number/parseFloat of req.* whose very next statement uses it as the size or
+# limit of Buffer.alloc, new Array, .limit, .skip or .take; the same call with the parse inline.
+# Not matched: a bounds check between the parse and the use (the next statement is not the sink),
+# bounds set on a later line of a chained schema (accepted false positive), values that are not read
+# straight from req.*. Taint over several statements needs semgrep or CodeQL.
+# Real repos (122): 1 hit after restricting to size-like field names (a DB row count, false positive); advisory.
+# Catalogue D02-107; mestjs fixtures/catalogue/D02-107.
+id: KEUR-NODE-226
+maturity: 3
+title: Coerced numeric request input used without a range check
+category: security
+severity: info
+engine: multiline
+action: advisory
+confidence: 0.4
+within: window
+window: 4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:limit|offset|page|pageSize|perPage|per_page|size|take|skip|count|top|first|max\w*|length|quantity|qty|index)\s*:\s*z\s*\.\s*coerce\s*\.\s*number\s*\(\s*\)\s*(?:[,;)}\n]|$)
+    message: "z.coerce.number() without int, min and max accepts any number (1e9, -1, 0.5). Add .int().min().max() (CWE-1284)."
+  - regex: (?s)\b(?:const|let|var)\s+\w+\s*=\s*(?:parseInt|Number|parseFloat)\s*\(\s*(?:req|request)\.[^;]*;\s*[^;{}]*\b(?:Buffer\s*\.\s*alloc\w*|new\s+Array|\.limit|\.skip|\.take|\.slice)\s*\(\s*\w+\s*[,)]
+    message: "A number parsed from the request is used as a size or limit in the next statement with no range check (CWE-1284)."
+  - regex: \b(?:Buffer\s*\.\s*alloc\w*|new\s+Array|\.limit|\.skip|\.take)\s*\(\s*(?:parseInt|Number|parseFloat|\+)\s*\(?\s*(?:req|request)\.
+    message: "A number parsed from the request is used directly as a size or limit with no range check (CWE-1284)."
+fix: "Validate with Number.isSafeInteger and an explicit min and max, or z.coerce.number().int().min(..).max(..)."

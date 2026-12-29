@@ -1,0 +1,28 @@
+# An exported Server Action (async function with parameters in a 'use server' file) whose body never
+# parses or validates anything (CWE-20). Server Action arguments and FormData values are client
+# controlled however the form looks; client side checks do not count.
+# Block scope: the function body contains none of parse, safeParse, parseAsync, validate*, assert*, a
+# typeof check or a schema call. Matched: export async function name(args) { and export default async
+# function. Not matched: arrow-function actions (export const f = async () => ...), destructured
+# parameters, validation done in a helper called under another name (accepted false positive), the
+# session check the catalogue asks for.
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-092; mestjs fixtures/catalogue/D02-092. Route handlers are KEUR-NEXT-229b.
+id: KEUR-NEXT-229
+maturity: 3
+title: Server Action without schema validation of its arguments
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts .tsx .js .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: use server
+patterns:
+  - regex: \bexport\s+(?:default\s+)?async\s+function\s+\w*\s*\(\s*[A-Za-z_][^)]*\)\s*(?::\s*[^{]+)?\{
+    message: "A Server Action never parses or validates its arguments. They are client controlled (CWE-20). Parse them with a zod or valibot schema."
+block_inner: \.\s*(?:safeParse|parse|parseAsync|safeParseAsync|validate|validateSync|validateAsync|cast|assert)\s*\(|\b(?:parse|safeParse|validate\w*|assert\w*)\s*\(|\btypeof\s+\w+\s*[!=]==
+fix: "Parse every argument and FormData value with a schema (zod, valibot) before use, and check the session."

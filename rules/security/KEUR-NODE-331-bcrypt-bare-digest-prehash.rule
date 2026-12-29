@@ -1,0 +1,26 @@
+# A bare fast digest feeds bcrypt as a pre-hash (CWE-916). bcrypt.hash(createHash('sha256')...digest())
+# gives bcrypt a password-equivalent value anyone can compute, and a raw binary digest can contain
+# NUL bytes that truncate the input. Matched: bcrypt/bcryptjs hash or hashSync whose first argument
+# is a createHash(...) chain, also across lines. Not matched: the HMAC with secret pepper
+# (createHmac) form, and a digest passed through a variable (accepted false negative).
+# Catalogue D07-013; mestjs fixtures/catalogue/D07-013.
+# Real repos: 122 repositories scanned, 0 hits.
+id: KEUR-NODE-331
+maturity: 3
+title: bcrypt fed with a bare createHash digest (pre-hash without a secret)
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: bcrypt
+patterns:
+  - regex: (?s)\bbcrypt\w*\s*\.\s*hash(?:Sync)?\s*\(\s*(?:crypto\s*\.\s*)?createHash\s*\(
+    message: "bcrypt is fed with a bare createHash digest (CWE-916). Pre-hash with createHmac and a secret pepper, base64 encoded."
+fix: "Use createHmac('sha256', pepper).update(pw).digest('base64') as the pre-hash, or hash the password directly."

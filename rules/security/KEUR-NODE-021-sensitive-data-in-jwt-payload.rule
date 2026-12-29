@@ -1,0 +1,24 @@
+# Secrets or personal data in a JWT payload (CWE-312, CWE-359). A signed JWT is only base64,
+# anyone holding it reads the payload. Matches jwt.sign / SignJWT with an object literal that
+# names a password, hash or personal field, and jwt.sign with a whole user record. Field names
+# are matched as whole words, so emailVerified or hashAlgorithm do not match.
+# Catalogue D08-073; mestjs fixtures/catalogue/D08-073.
+id: KEUR-NODE-021
+maturity: 3
+title: Password, hash or personal data in a JWT payload
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+patterns:
+  - regex: (?:\bsign\s*\(|\bSignJWT\s*\()\s*\{[^}]*\b(?:password|passwordHash|password_hash|pwd|hash|salt|ssn|bsn|nationalId|creditCard|cardNumber|iban|email|phone|phoneNumber|address|dob|birthDate|dateOfBirth)\s*[:,}]
+    exclude: \bsubtle\.sign\b|\bcreateSign\b|\bname\s*:\s*['"](?:ECDSA|RSASSA-PKCS1-v1_5|RSA-PSS|HMAC|Ed25519)['"]
+    message: "The JWT payload carries a password, hash or personal field. A JWT is only encoded, anyone with the token can read it (CWE-312)."
+  - regex: \bjwt\.sign\s*\(\s*(?:user|account|profile|customer|member|person|record)\s*[,)]
+    message: "A whole user record is signed as the JWT payload, so every field in it (hashes, personal data) is readable by the token holder (CWE-312)."
+fix: "Keep only an opaque id and the claims the receiver needs (sub, role, exp); look the rest up server-side."

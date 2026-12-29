@@ -1,0 +1,21 @@
+# node:vm or vm2 imported (CWE-94). node:vm is not a security boundary (the Node docs say so)
+# and vm2 is unmaintained with known sandbox escapes; running untrusted code with either gives
+# it the process. isolated-vm, a worker with the permission model, or a separate process are the
+# alternatives. An import for a trusted use (a REPL, a build tool) is accepted with keur:ignore.
+# Catalogue D01-062; mestjs fixtures/catalogue/D01-062.
+id: KEUR-NODE-020
+maturity: 3
+title: node:vm or vm2 imported (not a sandbox for untrusted code)
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?:\brequire\s*\(\s*|\bfrom\s+|\bimport\s*\(\s*)['"](?:node:)?vm2?['"]
+    message: "node:vm (or vm2) is imported. node:vm is not a security boundary and vm2 has known escapes, so code run in it can reach the whole process (CWE-94)."
+fix: "Do not run untrusted code in-process. Use isolated-vm, a separate process or worker with the Node permission model, or turn the logic into data evaluated by fixed code."

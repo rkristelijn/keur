@@ -1,0 +1,22 @@
+# JSON.stringify output placed straight into an inline <script> in server-rendered HTML
+# (CWE-79). JSON.stringify does not escape '<', so a value holding </script><script>... closes
+# the tag and runs. Not matched: the JSON escaped first (.replace(/</g, '\\u003c')),
+# serialize-javascript, or a JSON script tag filled with textContent.
+# Catalogue D03-069; mestjs fixtures/catalogue/D03-069.
+# Real repos (122): 2 hits, both JSON.stringify(url) inside a redirect script; true to the shape (a URL holding </script> still breaks out).
+id: KEUR-NODE-026
+maturity: 3
+title: JSON.stringify output put into an inline script without escaping
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+patterns:
+  - regex: <script\b[^>]*>[^`]*\$\{\s*JSON\s*\.\s*stringify\s*\(
+    message: "JSON.stringify output is put into an inline <script>; it does not escape '<', so </script> in the data ends the tag and injects script (CWE-79). Escape '<' as \\u003c or use serialize-javascript."
+fix: "Use serialize-javascript, or JSON.stringify(data).replace(/</g, '\\\\u003c')."

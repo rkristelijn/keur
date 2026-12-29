@@ -1,0 +1,30 @@
+# The client IP is taken from the raw X-Forwarded-For header (CWE-348). Any client can send that
+# header, so a rate limit key, an IP allowlist or a session binding built on it can be spoofed.
+# Matched: the header read through headers[...] / req.get(...) / headers.get(...) followed by
+# .split (the usual "take the first hop" idiom), and a keyGenerator that returns the header.
+# Not matched: the header only logged or passed on, req.ip (with trust proxy set), a header read
+# that is split on a later line than the window, helper libraries that parse the header
+# (that is data flow: semgrep or AI review).
+# Real repositories (122): 0 hits. No false positive found; the header is rare in the sample, so precision on real code is unmeasured.
+# Catalogue D06-015; mestjs fixtures/catalogue/D06-015.
+id: KEUR-NODE-300
+maturity: 3
+title: Client IP taken from the raw X-Forwarded-For header
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 3
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: orwarded
+patterns:
+  - regex: (?i)x-forwarded-for['"`]\s*\]\)*(?:\s+as\s+[\w\s|]+)?\)*\s*\??\.\s*split\s*\(|\.(?:get|header)\(\s*['"`]x-forwarded-for['"`]\s*\)\)*(?:\s+as\s+[\w\s|]+)?\)*\s*\??\.\s*split\s*\(
+    message: "The first hop of the raw X-Forwarded-For header is used as the client IP. Any client can set it, so limits and allowlists keyed on it can be spoofed (CWE-348)."
+  - regex: (?i)keyGenerator[^\n]*=>[^\n]*x-forwarded-for|keyGenerator[^\n]*\{\s*\n\s*return[^\n]*x-forwarded-for
+    message: "A rate limit keyGenerator returns the raw X-Forwarded-For header, so a client can pick its own key and bypass the limit (CWE-348)."
+fix: "Set app.set('trust proxy', <hop count>) and use req.ip, or let the proxy set a header the client cannot forge (CF-Connecting-IP behind Cloudflare only)."

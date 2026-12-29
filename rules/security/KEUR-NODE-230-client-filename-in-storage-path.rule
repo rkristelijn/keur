@@ -1,0 +1,27 @@
+# The client supplied file name (file.originalname) becomes the stored name or part of a file path
+# (CWE-22, CWE-73). The name is attacker controlled: it can overwrite another upload, carry an
+# executable extension (.html, .js, .php) or, outside multer's basename cleanup, contain ../.
+# Matched: the name returned from a multer filename callback, and a path.join/path.resolve/fs call
+# whose arguments contain .originalname. Not matched: the name stored as metadata only, the
+# name copied through a variable first (needs data flow, semgrep taint).
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-006; mestjs fixtures/catalogue/D02-006.
+id: KEUR-NODE-230
+maturity: 3
+title: Client supplied file name used as storage name or in a file path
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: originalname
+patterns:
+  - regex: \bcb\s*\(\s*(?:null|undefined)\s*,[^)\n]*\.originalname\b
+    message: "The multer storage name comes from file.originalname, which the client chooses: it can overwrite files or carry an executable extension (CWE-22). Generate the name with crypto.randomUUID()."
+  - regex: \b(?:path\s*\.\s*)?(?:join|resolve)\s*\([^)\n]*\.originalname\b|\b(?:writeFile|writeFileSync|createWriteStream|rename|renameSync|copyFile|copyFileSync|mv)\s*\([^)\n]*\.originalname\b
+    message: "The client supplied file name is used in a file path (CWE-22). Generate the stored name with crypto.randomUUID() and keep the original name as metadata."
+fix: "Store files under a generated name (crypto.randomUUID()) in a fixed directory; keep originalname only as metadata."

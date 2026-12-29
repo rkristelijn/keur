@@ -1,0 +1,30 @@
+# A JSX input for a password, national id or card number is type="text", or a card or security code
+# field has autoComplete="on" (CWE-200). Plain text shows the secret on screen and in screenshots,
+# and autofill or the browser form history stores it.
+# Matched on one line: <input ... type="text" ... name="password|pin|secret"> always, and name="ssn|bsn|cvv|cardNumber"
+# only without autoComplete off, in either attribute order, plus autoComplete="on" on those names.
+# Not matched: a field whose name is built dynamically, inputs split over several lines, other
+# components (<TextField>), a card field with another type attribute,
+# and A11Y-045/A11Y-049 style checks of valid autocomplete tokens.
+# Catalogue D08-089; mestjs fixtures/catalogue/D08-089.
+id: WEB-SEC-343
+maturity: 3
+title: Sensitive input is a plain text field or allows autofill
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .tsx .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?i)<input\b[^>]*\btype=["']text["'][^>]*\bname=["'](?:password|passwd|pwd|secret|pin)["']|<input\b[^>]*\bname=["'](?:password|passwd|pwd|secret|pin)["'][^>]*\btype=["']text["']
+    message: "A password or secret is typed in a plain text input, so it is visible on screen (CWE-200). Use type=password."
+  - regex: (?i)<input\b[^>]*\btype=["']text["'][^>]*\bname=["'](?:ssn|bsn|cvv|cvc|card[_-]?(?:number|no)|cc[_-]?(?:number|num)|national[_-]?id)["']|<input\b[^>]*\bname=["'](?:ssn|bsn|cvv|cvc|card[_-]?(?:number|no)|cc[_-]?(?:number|num)|national[_-]?id)["'][^>]*\btype=["']text["']
+    exclude: (?i)autoComplete=["'](?:off|new-password|cc-[a-z-]+)["']
+    message: "An id or card number is a plain text input without autoComplete off, so the browser stores and autofills it (CWE-200)."
+  - regex: (?i)<input\b[^>]*\bname=["'](?:ssn|bsn|cvv|cvc|card[_-]?(?:number|no)|cc[_-]?(?:number|num)|national[_-]?id)["'][^>]*\bautoComplete=["']on["']|<input\b[^>]*\bautoComplete=["']on["'][^>]*\bname=["'](?:ssn|bsn|cvv|cvc|card[_-]?(?:number|no)|cc[_-]?(?:number|num)|national[_-]?id)["']
+    message: "A card or id field has autoComplete on, so the browser stores and autofills it (CWE-200). Use autoComplete off."
+fix: "Use type=password for secrets and autoComplete=off for ids and card data."

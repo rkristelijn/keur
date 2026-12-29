@@ -1,0 +1,30 @@
+# A handler returns a whole database record of an account type (CWE-200, CWE-213): the password
+# hash, reset token and internal flags go to the client along with the public fields.
+# Matched: (1) a variable read from User/Account/Customer/Member/Admin.findById/findOne/... with no
+# chained select, lean or populate and sent with res.json/res.send in the next statement;
+# (2) a NestJS handler (after @Get/@Post/...) declared to return Promise<XxxEntity>.
+# Not matched: records returned after other statements (taint), models with a toJSON that filters
+# or select: false on the secrets (schema review), entity names that do not say user or account.
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-058; mestjs fixtures/catalogue/D02-058. Nearest existing check: semgrep
+# excessive-data-exposure, which needs taint.
+id: KEUR-NODE-238b
+maturity: 3
+title: Whole user record returned from a handler
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.5
+within: window
+window: 4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?s)\b(?:const|let|var)\s+(\w+)\s*=\s*await\s+\w*(?:User|Account|Customer|Member|Admin|Employee)s?\s*\.\s*(?:findById|findOne|findByPk|findUnique|findFirst|findOneBy|findByEmail)\w*\s*\([^;]*?\)\s*;\s*(?:return\s+)?(?:res|response|reply)\s*\.\s*(?:status\s*\(\s*\d+\s*\)\s*\.\s*)?(?:json|send)\s*\(\s*\w+\s*\)
+    message: "The whole user record, with password hash and tokens, is sent to the client (CWE-200). Select the public fields or map to a DTO."
+  - regex: (?s)@(?:Get|Post|Put|Patch)\s*\([^)]*\)\s*(?:@\w+\s*\([^)]*\)\s*)*(?:async\s+)?\w+\s*\([^)]*\)\s*:\s*Promise\s*<\s*(?:\w*User\w*|\w*Account\w*|\w*Customer\w*)Entity\s*>
+    message: "A controller handler returns a user entity, with password hash and tokens, to the client (CWE-200). Return a DTO with the public fields."
+fix: "Return a DTO or select only the public fields; mark secrets with select: false or @Exclude and enable ClassSerializerInterceptor."

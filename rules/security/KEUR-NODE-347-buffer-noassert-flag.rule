@@ -1,0 +1,25 @@
+# Buffer read/write method called with the legacy noAssert argument (CWE-125, CWE-787). noAssert
+# (true as last argument) skips the bounds check, so an out-of-range offset reads or writes
+# outside the buffer. The flag was removed in Node 10, but old code and polyfills still pass it.
+# Matched on one line: readUInt8/16/32, readInt*, readFloat*, readDouble*, readBigInt64* (offset,
+# flag) and the matching write* (value, offset, flag), flag true or 1.
+# Not matched: the flag held in a variable, the call split over lines. Same as eslint
+# security/detect-buffer-noassert. Catalogue D08-052; mestjs fixtures/catalogue/D08-052.
+id: KEUR-NODE-347
+maturity: 3
+title: Buffer read or write called with the noAssert flag
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.8
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \.\s*read(?:U?Int(?:8|16|32)(?:LE|BE)?|Float(?:LE|BE)|Double(?:LE|BE))\s*\(\s*[^,()]+,\s*(?:true|1)\s*\)
+    message: "Buffer read with the noAssert flag skips the bounds check (CWE-125). Drop the second argument."
+  - regex: \.\s*write(?:U?Int(?:8|16|32)(?:LE|BE)?|Float(?:LE|BE)|Double(?:LE|BE))\s*\(\s*[^,()]+,\s*[^,()]+,\s*(?:true|1)\s*\)
+    message: "Buffer write with the noAssert flag skips the bounds check (CWE-787). Drop the third argument."
+fix: "Remove the noAssert argument; Node always checks bounds and throws a RangeError."

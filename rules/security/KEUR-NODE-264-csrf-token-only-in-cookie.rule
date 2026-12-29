@@ -1,0 +1,28 @@
+# CSRF token kept only in a cookie (CWE-352). A cookie is sent by the browser on the forged
+# request too, so a check that compares a cookie with a cookie proves nothing. Matched:
+# (1) csurf({ cookie: true }) without options, the library then keeps the secret in a plain
+# cookie; (2) a token read from req.cookies[...csrf/xsrf...] on a line that also compares it with
+# another req.cookies value.
+# Not matched: double submit with a header or body value (req.get('X-CSRF-Token')), csurf with an
+# options object (cookie: { httpOnly, secure, sameSite }), tokens compared in two statements.
+# Catalogue D04-009; mestjs fixtures/catalogue/D04-009.
+id: KEUR-NODE-264
+maturity: 3
+title: CSRF token checked against a cookie only (csurf cookie mode, cookie compared with cookie)
+category: security
+severity: warning
+engine: multiline
+within: window
+window: 3
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \bcsurf\s*\(\s*\{\s*cookie\s*:\s*true\s*[,}]
+    message: "csurf runs in cookie mode with default options: the secret is in a plain cookie without httpOnly, secure or sameSite (CWE-352). Pass cookie options and send the token in a header."
+  - regex: (?s)\breq(?:uest)?\.cookies(?:\.|\[\s*['"])[\w-]*(?:csrf|xsrf)[\w-]*['"\]]?[\s\S]{0,120}?[!=]==?\s*req(?:uest)?\.cookies\b
+    message: "The csrf token is compared with another cookie. The browser sends both cookies on a forged request, so the check proves nothing (CWE-352). Compare with a header or body token."
+fix: "Read the token from a custom header or the body and compare it with the session-bound token."

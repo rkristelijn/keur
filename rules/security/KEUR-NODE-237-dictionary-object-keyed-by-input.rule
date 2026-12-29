@@ -1,0 +1,34 @@
+# Plain objects used as dictionaries with keys taken from the request (CWE-1321).
+# A key of __proto__ or constructor written into a {} reaches the prototype chain, and
+# obj.hasOwnProperty(key) breaks when the object has an own property named hasOwnProperty or no
+# prototype (Object.create(null)).
+# Matched: (1) x.hasOwnProperty(<request data>), also wrapped in String(); (2) a variable read from
+# req.query/params/body whose next statement writes obj[thatVariable] = ... (one hop; a different
+# variable in the write cannot be excluded without backreferences, so a statement pair on two
+# unrelated variables is an accepted false positive).
+# Not matched: hasOwnProperty with a variable or literal key (a lint matter, measured at about 1300
+# hits in 122 real repos, nearly all constant keys: no-prototype-builtins), the counter idiom
+# x[k] = (x[k] || 0) + 1 (measured: grouping code with trusted keys), longer data flow (semgrep
+# remote-property-injection, CodeQL js/remote-property-injection).
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-031; mestjs fixtures/catalogue/D02-031. Inline obj[req.query.k] = v is KEUR-NODE-013.
+id: KEUR-NODE-237
+maturity: 3
+title: Dictionary object keyed by request data, or hasOwnProperty called with request data
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 3
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \.\s*hasOwnProperty\s*\(\s*(?:String\s*\(\s*)?(?:req|request|ctx\.request)\s*\.\s*(?:query|params|body)\b
+    message: "hasOwnProperty is called on the object with a key from the request. It can be shadowed or absent, and the object is a plain dictionary (CWE-1321). Use a Map or Object.hasOwn."
+  - regex: (?s)\b(?:const|let|var)\s+\w+\s*=\s*(?:String\s*\(\s*)?(?:req|request|ctx\.request)\s*\.\s*(?:query|params|body)\s*\.\s*\w+\s*\)?\s*;\s*\w+\s*\[\s*\w+\s*\]\s*=[^=]
+    message: "A request value is the key of a write into a plain object in the next statement. A key of __proto__ or constructor reaches the prototype chain (CWE-1321). Use a Map."
+fix: "Use a Map for dictionaries keyed by untrusted strings, Object.create(null) for plain maps, and Object.hasOwn(obj, key) for own-property checks."

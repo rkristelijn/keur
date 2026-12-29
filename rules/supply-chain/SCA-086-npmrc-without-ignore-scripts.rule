@@ -1,0 +1,21 @@
+# A project .npmrc that does not disable dependency lifecycle scripts (CWE-506). Install scripts
+# of any dependency run with the developer's or the CI runner's rights; most supply-chain
+# attacks start there. ignore-scripts=true in the repository root .npmrc turns them off (npm
+# reads no .npmrc inside workspace folders). Projects without any .npmrc are not flagged here.
+# Packages that need a build script are allowlisted separately (@lavamoat/allow-scripts, pnpm
+# onlyBuiltDependencies). Catalogue D11-053; mestjs fixtures/catalogue/D11-053.
+id: SCA-086
+maturity: 3
+title: .npmrc does not set ignore-scripts=true
+category: supply-chain
+severity: warning
+engine: absence
+action: warn
+confidence: 0.6
+target:
+  filenames: .npmrc
+  exclude_paths: node_modules/
+patterns:
+  - regex: ^\s*ignore-scripts\s*=\s*true\s*$
+    message: "This .npmrc does not set ignore-scripts=true, so every dependency's install scripts run on install (CWE-506)."
+fix: "Add ignore-scripts=true to the root .npmrc and allowlist the few packages that need a build step (@lavamoat/allow-scripts or pnpm onlyBuiltDependencies)."

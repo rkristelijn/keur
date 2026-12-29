@@ -1,0 +1,23 @@
+# The JWT verification key is located with a value from the token's own header (CWE-347): a
+# file path or URL built from header.kid, or keys fetched from header.jku / x5u. The attacker
+# writes the header, so they pick the key (path traversal to a known file, or their own JWKS).
+# Not matched: kid used as a lookup in a fixed map, a fixed JWKS URL.
+# Catalogue D06-090; mestjs fixtures/catalogue/D06-090.
+id: EX-SEC-033
+maturity: 3
+title: JWT key path or URL taken from the token header (kid, jku, x5u)
+category: security
+severity: critical
+engine: pattern
+action: warn
+confidence: 0.75
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+patterns:
+  - regex: \b(?:readFileSync|readFile|createReadStream|join|resolve)\s*\([^)]*\b\w*[hH]eader\s*\.\s*kid\b|\$\{\s*\w*[hH]eader\s*\.\s*kid\s*\}
+    message: "A key file path is built from the token header's kid, which the attacker controls (CWE-347, CWE-22). Look kid up in a fixed key map."
+  - regex: \b(?:fetch|get|request|got)\s*\(\s*(?:\w+\s*\.\s*)*(?:jku|x5u)\b
+    message: "Keys are fetched from the token header's jku/x5u URL, so the attacker supplies the key (CWE-347). Use a fixed JWKS URL."
+fix: "Map kid to keys you hold (keys[kid]) and use a fixed JWKS URL (createRemoteJWKSet)."

@@ -1763,6 +1763,94 @@ SCENARIO("[feature:rules] filter_disabled drops exactly the listed ids") {  // @
     CHECK(keur::config::filter_disabled(rules, {}).size() == 3);
 }
 
+SCENARIO("[feature:rules] vault homes: a vault is off in its home and enforced elsewhere") {  // @proves KEUR-VAULT-HOME
+    const std::string toml =
+        "[vaults.work]\nhome = [\"~/git/lab/org-a/**\"]\n"
+        "[vaults.\"client-b\"]\nhome = [\n  \"~/git/lab/client-b\",\n  \"/srv/b/**\",\n]\n";
+    auto homes = keur::config::parse_vault_homes(toml);
+    REQUIRE(homes.size() == 2);
+    CHECK(homes["work"].count("~/git/lab/org-a/**"));
+    CHECK(homes["client-b"].size() == 2);
+    CHECK(keur::config::vault_rule_id("work") == "VAULT-WORK");
+    CHECK(keur::config::vault_rule_id("gdpr_nl") == "VAULT-GDPR_NL");
+    const std::string h = "/home/u";
+    // inside work's home only the work vault is off; the client vault stays on
+    auto in_org_a = keur::config::vault_home_disabled(homes, "/home/u/git/lab/org-a/app", h);
+    CHECK(in_org_a == std::set<std::string>{"VAULT-WORK"});
+    // inside a client home only that client vault is off
+    auto in_b = keur::config::vault_home_disabled(homes, "/home/u/git/lab/client-b", h);
+    CHECK(in_b == std::set<std::string>{"VAULT-CLIENT-B"});
+    // an unlisted path keeps every vault on (fail-safe)
+    CHECK(keur::config::vault_home_disabled(homes, "/home/u/git/hub/x", h).empty());
+    // a sibling that merely shares a name prefix is not inside the home
+    CHECK(keur::config::vault_home_disabled(homes, "/home/u/git/lab/org-a-other", h).empty());
+}
+
+SCENARIO("[feature:rules] vault homes that overlap are reported") {  // @proves KEUR-VAULT-HOME
+    const std::string h = "/home/u";
+    auto clash = keur::config::vault_home_clashes(
+        keur::config::parse_vault_homes(
+            "[vaults.work]\nhome = [\"~/git/lab/**\"]\n"
+            "[vaults.personal]\nhome = [\"~/git/lab/me/**\"]\n"), h);
+    REQUIRE(clash.size() == 1);
+    CHECK(clash[0].vault_a == "personal");
+    CHECK(clash[0].vault_b == "work");
+    // identical homes clash too
+    CHECK(keur::config::vault_home_clashes(
+              keur::config::parse_vault_homes(
+                  "[vaults.a]\nhome = [\"~/x/**\"]\n[vaults.b]\nhome = [\"~/x\"]\n"), h).size() == 1);
+    // disjoint homes, and a vault overlapping itself, are fine
+    CHECK(keur::config::vault_home_clashes(
+              keur::config::parse_vault_homes(
+                  "[vaults.work]\nhome = [\"~/git/lab/**\"]\n"
+                  "[vaults.personal]\nhome = [\"~/git/hub/**\"]\n"), h).empty());
+    CHECK(keur::config::vault_home_clashes(
+              keur::config::parse_vault_homes(
+                  "[vaults.work]\nhome = [\"~/a/**\", \"~/a/b/**\"]\n"), h).empty());
+    // a client vault declared inside the work vault: nesting is intended, no clash
+    const std::string nested =
+        "[vaults.work]\nhome = [\"~/git/lab/**\"]\n"
+        "[vaults.client-a]\ninside = \"work\"\nhome = [\"~/git/lab/clients/a/**\"]\n";
+    auto parents = keur::config::parse_vault_parents(nested);
+    CHECK(parents["client-a"] == "work");
+    CHECK(keur::config::vault_home_clashes(keur::config::parse_vault_homes(nested), h, parents).empty());
+    // ...but the same nesting without `inside`, or an equal home, still clashes
+    CHECK(keur::config::vault_home_clashes(keur::config::parse_vault_homes(nested), h).size() == 1);
+    const std::string equal =
+        "[vaults.work]\nhome = [\"~/git/lab/**\"]\n"
+        "[vaults.client-a]\ninside = \"work\"\nhome = [\"~/git/lab\"]\n";
+    CHECK(keur::config::vault_home_clashes(keur::config::parse_vault_homes(equal), h,
+                                           keur::config::parse_vault_parents(equal)).size() == 1);
+    // and `inside` naming another vault than the one it overlaps does not excuse it
+    const std::string wrong =
+        "[vaults.work]\nhome = [\"~/git/lab/**\"]\n[vaults.personal]\nhome = [\"~/git/hub/**\"]\n"
+        "[vaults.client-a]\ninside = \"personal\"\nhome = [\"~/git/lab/clients/a/**\"]\n";
+    CHECK(keur::config::vault_home_clashes(keur::config::parse_vault_homes(wrong), h,
+                                           keur::config::parse_vault_parents(wrong)).size() == 1);
+}
+
+SCENARIO("[feature:rules] stale_disabled flags ids that match nothing in a known family") {  // @proves KEUR-DISABLED.stale
+    std::vector<keur::Rule> rules;
+    keur::Rule a; a.id = "VAULT-WORK";    rules.push_back(a);
+    keur::Rule b; b.id = "VAULT-GENERIC"; rules.push_back(b);
+    keur::Rule c; c.id = "QUAL-001";      rules.push_back(c);
+    // renamed rule: same family, id gone -> reported with the loaded siblings
+    auto stale = keur::config::stale_disabled(rules, {"VAULT-WORK_OLD"});
+    REQUIRE(stale.size() == 1);
+    CHECK(stale[0].id == "VAULT-WORK_OLD");
+    CHECK(stale[0].similar.size() == 2);
+    // a loaded id, an external tool's id and an id without a family are all fine
+    CHECK(keur::config::stale_disabled(rules, {"VAULT-WORK"}).empty());
+    CHECK(keur::config::stale_disabled(rules, {"python.lang.security.eval"}).empty());
+    CHECK(keur::config::stale_disabled(rules, {"UNKNOWN-9"}).empty());
+    // a synthetic gate id of another sub-family (KEUR-BRANCH vs QUAL) is not stale
+    CHECK(keur::config::stale_disabled(rules, {"QUAL-BRANCH-001"}).empty());
+    // a loaded id without a dash has no family: "SECRET" is no sibling of "SECRET-001"
+    std::vector<keur::Rule> dashless;
+    keur::Rule s; s.id = "SECRET"; dashless.push_back(s);
+    CHECK(keur::config::stale_disabled(dashless, {"SECRET-001"}).empty());
+}
+
 SCENARIO("[feature:rules] filter_by_maturity keeps rules at or below the level") {  // @proves KEUR-MATURITY.filter
     std::vector<keur::Rule> rules;
     keur::Rule s;  s.id = "SECRET"; s.maturity = 1; rules.push_back(s);

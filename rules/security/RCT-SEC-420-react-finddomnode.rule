@@ -1,0 +1,24 @@
+# ReactDOM.findDOMNode or a bare findDOMNode(...) call (CWE-477). It breaks component
+# encapsulation, is deprecated in StrictMode and removed in React 19. Matched on the call
+# syntax findDOMNode( only, so a method called findDOMNodeById and text in comments are not.
+# Not matched: an own function named findDOMNode that is not react-dom's (accepted false
+# positive). Better detector: ESLint react/no-find-dom-node.
+# Catalogue D12-036; mestjs fixtures/catalogue/D12-036.
+# Real repos (122): 13 hits in metabase, all real findDOMNode calls, 0 false positives.
+id: RCT-SEC-420
+maturity: 3
+title: findDOMNode used (removed in React 19)
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .tsx .js .jsx .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: findDOMNode
+patterns:
+  - regex: \bfindDOMNode\s*\(
+    message: "findDOMNode breaks encapsulation and is removed in React 19 (CWE-477)."
+fix: "Use a ref on the element or component instead."

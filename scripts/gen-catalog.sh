@@ -139,7 +139,10 @@ if [[ -n "$dup_ids" ]]; then
 fi
 
 # Dedup by id (5th field), then sort by category, subcategory, id.
-sorted="$(sort -t$'\t' -k1,1 -k2,2 -k5,5 "$tmp_tsv" | awk -F'\t' '!seen[$5]++')"
+# Byte order (LC_ALL=C) for the sort only: the Makefile runs this script under a UTF-8
+# locale for the titles, and macOS UTF-8 collation ignores case (literal-classes before
+# LOG-010), while the catalog test compares bytes.
+sorted="$(LC_ALL=C sort -t$'\t' -k1,1 -k2,2 -k5,5 "$tmp_tsv" | awk -F'\t' '!seen[$5]++')"
 
 # Emit the C++ via awk too (one pass; escapes backslash + double-quote).
 {

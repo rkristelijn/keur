@@ -1,0 +1,28 @@
+# A CSP string without object-src (CWE-693): without object-src 'none' (or default-src 'none'),
+# plugin content (<object>, <embed>) stays allowed from the default-src origins, and the removed
+# plugin-types / prefetch-src directives do not replace it.
+# Matched: a quoted string that starts with default-src or script-src, holds at least two
+# directives, on a line that does not mention object-src and is not default-src 'none' (which already
+# blocks plugins through the fallback; the pattern carries an exclude).
+# Deliberately not matched: policies joined from an array of single directives, policies that start
+# with another directive, and policies built from variables (accepted false negatives).
+# helmet: KEUR-NODE-366c. Missing base-uri is WEB-SEC-366b. Advisory: hygiene directive.
+# Catalogue D09-023; mestjs fixtures/catalogue/D09-023.
+# Real-repo result: see WEB-SEC-366 in the batch report (out/d09-headers-runtime.tsv).
+id: WEB-SEC-366
+maturity: 3
+title: CSP string without object-src
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .tsx .js .jsx .mjs .cjs .html
+  exclude_paths: node_modules/ dist/ build/ .next/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: ["`]\s*(?:default|script)-src\b[^"`;]*;[^"`]*["`]
+    message: "This CSP has no object-src directive, so plugin content (object, embed) stays allowed; add object-src 'none' (CWE-693)."
+    exclude: (?i)\bobject-src\b|default-src\s+'none'
+fix: "Add object-src 'none' to the policy."

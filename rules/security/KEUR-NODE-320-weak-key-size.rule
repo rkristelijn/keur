@@ -1,0 +1,26 @@
+# Generated key or Diffie-Hellman group below the minimum strength (CWE-326). Matched: a modulusLength
+# or node-forge/node-rsa bits value under 2048 and createDiffieHellman(<1024-bit-or-less>). Not matched:
+# sizes held in a variable, secp192 style curves and key sizes set through config (accepted false
+# negatives; CodeQL js/insufficient-key-size has the data flow). 2048 and up, P-256, modp groups are fine.
+# Catalogue D07-034; mestjs fixtures/catalogue/D07-034.
+# Real repos: 122 repositories scanned, 0 hits.
+id: KEUR-NODE-320
+maturity: 3
+title: RSA key or DH group below 2048 bits
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \bmodulusLength\s*:\s*(?:[1-9]\d{0,2}|1\d{3}|20[0-3]\d|204[0-7])\b
+    message: "modulusLength is below 2048 bits, the key can be factored with modest effort (CWE-326)."
+  - regex: \bcreateDiffieHellman\s*\(\s*(?:[1-9]\d{0,2}|1\d{3}|20[0-3]\d|204[0-7])\s*[,)]
+    message: "A Diffie-Hellman group under 2048 bits is breakable (CWE-326)."
+  - regex: \b(?:rsa\.generateKeyPair(?:Sync)?|generateKeyPair(?:Sync)?|NodeRSA)\s*\(\s*\{?\s*(?:bits\s*:\s*)?(?:[1-9]\d{0,2}|1\d{3}|20[0-3]\d|204[0-7])\s*[,})]
+    message: "An RSA key under 2048 bits is generated (CWE-326)."
+fix: "Generate RSA keys of at least 2048 bits (3072 preferred), use P-256 or better for EC, and a modp14 or larger DH group."

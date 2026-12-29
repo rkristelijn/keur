@@ -1,0 +1,24 @@
+# pnpm-workspace.yaml without trustPolicy: no-downgrade (CWE-1357). With trustPolicy off (the
+# default) pnpm installs a version that was published without the provenance or trusted
+# publisher that earlier versions had, which is the signature of a hijacked maintainer account.
+# Policy-only: advisory. Not matched: the trustPolicy setting in a root .npmrc or package.json
+# pnpm block (accepted false negative: the file is then flagged although the policy is set),
+# and pnpm versions below 10.21 that do not know the setting.
+# Catalogue D12-008; mestjs fixtures/catalogue/D12-008.
+# Real repos (122): 10 hits in 10 pnpm-workspace.yaml files, all without trustPolicy (policy-only, advisory).
+id: SCA-420
+maturity: 3
+title: pnpm-workspace.yaml does not set trustPolicy no-downgrade
+category: supply-chain
+severity: info
+engine: absence
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  filenames: pnpm-workspace.yaml
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ fixtures/ vendor/
+patterns:
+  - regex: ^\s*trustPolicy\s*:\s*["']?no-downgrade
+    message: "pnpm-workspace.yaml has no trustPolicy: no-downgrade, so pnpm installs versions whose publish trust dropped compared with earlier ones (CWE-1357)."
+fix: "Set trustPolicy: no-downgrade (pnpm 10.21+) and list reviewed exceptions in trustPolicyExclude."

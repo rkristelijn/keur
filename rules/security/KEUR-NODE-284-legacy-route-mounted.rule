@@ -1,0 +1,31 @@
+# Old API versions and legacy routes left mounted (CWE-1059). Matched at the top level of a file
+# (column 0 only, so an indented registration inside a NODE_ENV guard is not matched):
+#   - a /v1 router mounted and a /v2../v9 router mounted within 6 lines (old next to new)
+#   - routes named beta, old, tmp, legacy, deprecated
+#   - a ?legacy= query switch (req.query.legacy)
+# Not matched: a lone /v1 (that is often the only version), versions mounted in different files,
+# routes missing from OpenAPI (needs the spec).
+# Catalogue D05-063; mestjs fixtures/catalogue/D05-063.
+# Real repos (122): 0 hits, so precision is shown on fixtures only.
+id: KEUR-NODE-284
+maturity: 3
+title: Legacy or old-version route still mounted
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.5
+within: window
+window: 6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?m)^(?:app|router|server)\s*\.\s*use\s*\(\s*['"`](?:/api)?/v1['"`/][^\n]*\n(?:[^\n]*\n){0,5}?(?:app|router|server)\s*\.\s*use\s*\(\s*['"`](?:/api)?/v[2-9]
+    message: "The v1 router is mounted next to a newer version at the top level, so the old API stays reachable in production (CWE-1059)."
+  - regex: (?m)^(?:app|router|server)\s*\.\s*(?:use|get|all|post)\s*\(\s*['"`]/(?:beta|old|tmp|legacy|deprecated)(?:['"`/:]|-)
+    message: "A beta, old, tmp or legacy route is mounted at the top level without an environment guard (CWE-1059)."
+  - regex: \breq\.query\.legacy\b
+    message: "A ?legacy= switch keeps the old code path reachable in production (CWE-1059)."
+fix: "Remove the old version or route, or mount it only outside production."

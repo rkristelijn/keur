@@ -1,0 +1,26 @@
+# A Next.js page or component decides authorization from searchParams or params (CWE-807). The
+# visitor controls both, so ?isAdmin=true or /team/staff opens the content. Matched:
+# searchParams / params (also `(await searchParams)`) with .isAdmin, .admin, .role, .roles,
+# .isOwner, .isStaff, .permissions, or searchParams.get('isAdmin' | 'role' | 'admin').
+# Not matched: params used to select content (params.team in the URL path), values copied to a
+# variable first. A search filter named role (a users table filtered by role) is an accepted false
+# positive, hence advisory.
+# Catalogue D04-074; mestjs fixtures/catalogue/D04-074.
+id: KEUR-NEXT-271
+maturity: 3
+title: Authorization decision from searchParams or params
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .tsx .js .jsx .mjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .stories.
+patterns:
+  - regex: (?:\bif\s*\(\s*!*\s*\(?\s*(?:await\s+)?(?:searchParams|params)\s*\)?\s*\??\.\s*(?:is_?[Aa]dmin|admin|role|roles|is_?[Oo]wner|is_?[Ss]taff|is_?[Ss]uper_?[Uu]ser|permissions?)\b|\b(?:searchParams|params)\s*\)?\s*\??\.\s*(?:is_?[Aa]dmin|admin|role|roles|is_?[Oo]wner|is_?[Ss]taff|is_?[Ss]uper_?[Uu]ser|permissions?)\s*[!=]==)
+    message: "An admin flag or role is read from searchParams or params. The visitor controls the URL, so this is not an authorization decision (CWE-807). Use the server session."
+  - regex: \bsearchParams\s*\.\s*get\s*\(\s*['"`](?:is_?[Aa]dmin|admin|role|is_?[Oo]wner)['"`]\s*\)
+    message: "An admin flag or role is read from the query string. The visitor controls it (CWE-807). Use the server session."
+fix: "Authorize with the session (auth(), getServerSession) and use searchParams only to select what to show."

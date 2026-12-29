@@ -1,0 +1,23 @@
+# A quote escaped with a backslash while the backslash itself is not escaped on the same line,
+# for example s.replace(/'/g, "\\'") (CWE-79). The input \' becomes \\', which closes the
+# string. Escaping the backslash on another line is an accepted false positive. The shape also
+# appears in shell and GraphQL quoting, which is not XSS, so the rule is advisory. See
+# WEB-SEC-246 for the first-match-only shape.
+# Catalogue D03-088; mestjs fixtures/catalogue/D03-088. Real repos: see report.
+id: WEB-SEC-246b
+maturity: 3
+title: Quote escaped with a backslash without escaping the backslash
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. /components/ /javascripts/ bower_components/
+patterns:
+  - regex: ^[^\n]{0,150}\.replace\s*\(\s*/['"]/g\s*,\s*(?:"\\\\['"]"|'\\\\['"]')
+    exclude: \.replace\s*\(\s*/\\\\/g
+    message: "A quote is escaped with a backslash but the backslash itself is not escaped, so an input ending in a backslash breaks out (CWE-79)."
+fix: "Escape the backslash first, or use JSON.stringify or a context-aware encoder."

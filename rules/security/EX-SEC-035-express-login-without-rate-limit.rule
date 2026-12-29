@@ -1,0 +1,29 @@
+# An Express login/token route is registered with its handler as the only callback, and the
+# project registers no rate limiter anywhere (CWE-307). Without a limit, passwords and OTPs can
+# be guessed at full speed. The project check is the named filter FLT-RATE-LIMITER, so an
+# app.use(rateLimit()) or a limiter on another route silences it. NestJS controllers are
+# covered by KEUR-NEST-004.
+# Catalogue D10-023; mestjs fixtures/catalogue/D10-023.
+# The pattern takes the route line plus the next two lines: a sliding window first holds the
+# route line at its END, and the exclude (429, incr, attempts: a hand-made per-account counter)
+# must see the handler start, not the lines before the route.
+id: EX-SEC-035
+maturity: 3
+title: Express login route in a project without any rate limiter
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 3
+skip_comments: true
+refute_ref: FLT-RATE-LIMITER
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+patterns:
+  - regex: (?i)\b(?:app|router)\s*\.\s*post\s*\(\s*['"][^'"]*\b(?:login|signin|sign-in|logon|token|otp|verify-otp|forgot-password|reset-password)\b[^'"]*['"]\s*,\s*(?:async\s*)?(?:\(|function\b|\w+\s*=>)[^\n]*(?:\n[^\n]*){2}
+    exclude: \b429\b|\.incr\s*\(|(?i:attempts|failures)|fail:
+    message: "A login/token route has no rate limiter and the project registers none (CWE-307). Add express-rate-limit to this route."
+fix: "Add express-rate-limit (or rate-limiter-flexible) on login and token routes, keyed by account and IP."

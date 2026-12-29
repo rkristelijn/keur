@@ -1,0 +1,25 @@
+# A guard or authorization middleware that allows the request when no rule matches (CWE-862).
+# Matched on one line: if (!roles) return true, if (!rule) return next(), if (!permissions) return true,
+# also with a length-zero test (roles.length === 0). Default allow means a route with a missing or
+# mistyped decorator or prefix is open. The safe form is return false, throw ForbiddenException
+# or send 403.
+# Not matched: a missing-rule branch that is spread over several lines, and a default-allow that
+# is not on an if line (return !roles || ...). NestJS code often pairs an allow-by-default
+# RolesGuard with a global auth guard on purpose, so the confidence is low and the rule is advisory.
+# Catalogue D04-075; mestjs fixtures/catalogue/D04-075.
+id: KEUR-NEST-266
+maturity: 3
+title: Guard or middleware returns true or next() when no rule matches
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \bif\s*\(\s*(?:!\s*(?:[\w$.]*(?:[Rr]oles?|[Pp]ermissions?|[Rr]ules?|[Pp]olic(?:y|ies)))\b(?:\s*\|\|\s*[\w$.]+\.length\s*(?:===?\s*0|<\s*1))?|[\w$.]*(?:[Rr]oles?|[Pp]ermissions?|[Rr]ules?)\.length\s*(?:===?\s*0|<\s*1))\s*\)\s*\{?\s*return\s+(?:true|next\s*\(\s*\))
+    message: "The guard allows the request when no role or rule matches. A missing decorator or mistyped prefix leaves the route open (CWE-862). Deny by default."
+fix: "Return false (or send 403) when no rule matches, and allow explicitly only when a rule grants access."

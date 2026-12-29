@@ -1,0 +1,31 @@
+# A logout handler that clears the cookie but never ends the session on the server (CWE-613).
+# The browser forgets the cookie, but a copy of it (stolen, logged, replayed) stays valid until
+# the store entry expires. Block scope: a handler registered on a route containing "logout"
+# (app.post('/logout', ...), @Post('logout')) that calls clearCookie must also destroy or revoke
+# the session: .destroy(, req.logout(, logOut, signOut, revoke, invalidate, a denylist or blocklist
+# write, or deleting the store entry.
+# Not matched: logout that only clears a JWT cookie and has no session store (stateless tokens
+# cannot be ended without a denylist; that is a design finding: AI review), handlers that call a
+# service method (authService.logout) without clearCookie in the block, logout routes in another
+# file than the clearCookie call.
+# Real repositories (122): 0 hits, precision on real code is unmeasured.
+# Catalogue D06-070; mestjs fixtures/catalogue/D06-070.
+id: KEUR-SESS-306
+maturity: 3
+title: Logout clears the cookie but does not end the server-side session
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: ogout
+patterns:
+  - regex: (?i)(?:\.(?:post|get|all|delete|put)\s*\(\s*|@(?:Post|Get|All|Delete|Put)\s*\(\s*)['"`][^'"`]*logout
+    message: "Logout only clears the cookie. The session stays valid on the server, so a copied cookie still works (CWE-613). Destroy the session or revoke the token."
+block_inner: (?i)\.destroy\w*\s*\(|\.logOut\s*\(|\breq\.logout\s*\(|\bsignOut\b|\brevoke\w*|\binvalidate\w*|\b(?:deny|block|black)list|\.(?:del|delete|remove)\w*\s*\(|\.session\s*=\s*null|\bend\w*Session
+block_trigger: \bclearCookie\s*\(|\.cookie\s*\(
+fix: "Call req.session.destroy() (or the store's destroy / revoke) before clearing the cookie."

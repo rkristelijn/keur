@@ -1,0 +1,28 @@
+# Request data passed to a headless browser call (CWE-918). Matched: page.goto, setContent,
+# evaluate, evaluateHandle, evaluateOnNewDocument (Puppeteer, Playwright) and page.open,
+# openUrl, evaluateJavaScript (PhantomJS) with req.query, req.body or req.params in the argument
+# list on the same line. Calls whose argument line also mentions escape, sanitize or encodeURI
+# are not matched. Not matched: a value copied into a variable first (needs data flow: semgrep
+# express-puppeteer-injection), request destructuring, a ctx.request.body (Koa) form.
+# Catalogue D05-018 and D05-024; mestjs fixtures/catalogue/D05-018 and D05-024.
+# Real repos (122): 0 hits, so precision is shown on fixtures only.
+id: KEUR-NODE-286
+maturity: 3
+title: Request data passed to Puppeteer or PhantomJS page call
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \.\s*(?:goto|setContent|evaluate|evaluateHandle|evaluateOnNewDocument|openUrl|evaluateJavaScript)\s*\([^;]*\breq\s*\.\s*(?:query|body|params)\b
+    exclude: (?i)escape|sanitiz|encodeURI|purify
+    message: "Request data reaches a headless browser page call, so a caller can load internal URLs or run script in the browser (CWE-918)."
+  - regex: \bpage\s*\.\s*open\s*\([^;]*\breq\s*\.\s*(?:query|body|params)\b
+    exclude: (?i)escape|sanitiz|encodeURI|purify
+    message: "Request data reaches PhantomJS page.open, so a caller can load internal URLs (CWE-918)."
+fix: "Map the input to an allowlisted URL and never render caller-supplied HTML in the browser."

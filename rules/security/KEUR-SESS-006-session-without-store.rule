@@ -1,0 +1,30 @@
+# express-session without a store uses MemoryStore, which leaks memory, loses every session on
+# restart and is not shared between instances (CWE-613, CWE-400). Block scope: the
+# session({ ... }) options must contain store (also as shorthand). KEUR-SESS-006b covers an
+# explicit new MemoryStore(). cookie-session (signed client-side sessions) has no store and is
+# not matched. Catalogue D06-067; mestjs fixtures/catalogue/D06-067.
+id: KEUR-SESS-006
+maturity: 3
+title: express-session without a store (in-memory MemoryStore)
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.6
+skip_comments: true
+skip_strings: true
+requires:
+  lang: js ts
+  framework: express-session
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+  content_contains: session
+patterns:
+  - regex: \b(?:session|expressSession)\s*\(\s*\{
+    message: "session({ ... }) sets no store, so express-session uses MemoryStore: sessions leak memory, vanish on restart and are not shared between instances (CWE-613)."
+block_inner: \bstore\s*[:,}]
+# only express-session style options (they always carry a secret); NextAuth callbacks such as
+# async session({ session, token }) do not
+block_trigger: \bsecret\s*:
+fix: "Pass a shared server-side store (connect-redis, connect-pg-simple, connect-mongo)."

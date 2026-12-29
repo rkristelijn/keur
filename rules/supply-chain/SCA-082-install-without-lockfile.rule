@@ -1,0 +1,28 @@
+# npm or yarn install in a CI job, where the lockfile-strict form belongs (CWE-829). Dockerfiles
+# are out of scope for this rule set (Node and npm only).
+# `npm install` and `yarn install` (yarn 1) update the lockfile when package.json and lockfile
+# disagree, so the build can pull versions nobody reviewed. Use `npm ci`, `yarn install
+# --frozen-lockfile` (yarn 1) or `--immutable` (yarn 2+). Installing a named package
+# (`npm install -g pnpm@9`) is not matched. pnpm is not flagged: it is lockfile-strict by
+# default when the CI variable is set, so it is never flagged in a CI job.
+# Catalogue D11-036; mestjs fixtures/catalogue/D11-036.
+id: SCA-082
+maturity: 3
+title: npm or yarn install without the lockfile-strict form in a CI job
+category: supply-chain
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  filenames: .gitlab-ci.yml Jenkinsfile azure-pipelines.yml bitbucket-pipelines.yml
+  extensions: .gitlab-ci.yml
+  exclude_paths: node_modules/ test/ tests/
+patterns:
+  - regex: \bnpm\s+(?:install|i)(?:\s+--?[\w-]+(?:=\S+)?)*\s*(?:$|&&|;|\|)
+    message: "npm install updates the lockfile when it disagrees with package.json, so this build can install unreviewed versions. Use npm ci (CWE-829)."
+  - regex: \byarn(?:\s+install)?(?:\s+--?[\w-]+(?:=\S+)?)*\s*(?:$|&&|;|\|)
+    exclude: --frozen-lockfile|--immutable
+    message: "yarn install without --frozen-lockfile (yarn 1) or --immutable (yarn 2+) can change the lockfile during the build (CWE-829)."
+fix: "Use npm ci, yarn install --frozen-lockfile (yarn 1) or yarn install --immutable (yarn 2+)."

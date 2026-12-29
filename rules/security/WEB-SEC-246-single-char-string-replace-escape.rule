@@ -1,0 +1,22 @@
+# Escaping with a string replace that only changes the first match (CWE-79). String.replace
+# with a string search value replaces one occurrence, so s.replace('"', '&quot;') leaves the
+# second quote. Only quote, angle-bracket and ampersand characters are matched, to skip normal
+# .replace('-', '') use, and only within the first 150 characters of a line to skip minified
+# bundles. The backslash-escape shape is WEB-SEC-246b (advisory).
+# Catalogue D03-088; mestjs fixtures/catalogue/D03-088. Real repos: see report.
+id: WEB-SEC-246
+maturity: 3
+title: Escaping with a single-character string replace (first match only)
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. /components/ /javascripts/ bower_components/
+patterns:
+  - regex: ^[^\n]{0,150}\.replace\s*\(\s*(?:'[<>"&]'|"[<>'&]")\s*,\s*['"`]
+    message: "replace with a string search value only changes the first match, so the escaping is incomplete (CWE-79). Use a global regex."
+fix: "Use a global regex such as /\"/g, or a context-aware encoder (he, lodash.escape)."

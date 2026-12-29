@@ -1,0 +1,28 @@
+# An absolute URL (reset link, redirect, callback) is built from the Host or X-Forwarded-Host
+# request header (CWE-644). The client controls these headers, so a password-reset mail or a
+# redirect can point at an attacker's host. Pattern 1: the header used directly after an
+# http(s):// literal. Pattern 2 (3-line window): the header read into a variable that is then
+# concatenated after http(s)://; an allow-list check (has/includes) in the window silences it.
+# Not matched: a fixed base URL from config or env.
+# Catalogue D02-070, D04-035; mestjs fixtures/catalogue/D02-070, D04-035.
+id: KEUR-NODE-025
+maturity: 3
+title: Absolute URL built from the Host or X-Forwarded-Host header
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 3
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+patterns:
+  - regex: (?i)https?://(?:['"]\s*\+\s*|\$\{\s*)req\s*\.\s*(?:headers\s*(?:\.\s*host\b|\[\s*['"](?:x-forwarded-)?host['"]\s*\])|get\s*\(\s*['"](?:x-forwarded-)?host['"]\s*\)|header\s*\(\s*['"](?:x-forwarded-)?host['"]\s*\))
+    message: "An absolute URL is built from the Host/X-Forwarded-Host header, which the client controls; reset links or redirects can point at another host (CWE-644). Use a configured base URL."
+  - regex: (?i)req\s*\.\s*(?:get|header)\s*\(\s*['"](?:x-forwarded-)?host['"]\s*\)[^\n]*\n[\s\S]{0,200}?https?://['"`]\s*\+\s*\w+
+    exclude: \.has\s*\(|\.includes\s*\(|(?i)allow
+    message: "The Host/X-Forwarded-Host header is read and concatenated into an absolute URL without an allow-list check (CWE-644). Use a configured base URL or check the host against a fixed list."
+fix: "Build absolute URLs from a configured base (process.env.PUBLIC_BASE_URL), or check the host against a fixed allow-list first."

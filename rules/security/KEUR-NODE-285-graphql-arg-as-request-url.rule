@@ -1,0 +1,30 @@
+# A GraphQL resolver argument used as the URL or host of an outgoing request (CWE-918).
+# Matched: axios/got/fetch/request called with args.<url|uri|host|endpoint|link|target> (or
+# input., params.) as the first argument; and a Nest @Args parameter named host, url, uri,
+# endpoint, target or link that is used as the start of a fetch/axios/got URL within 12 lines,
+# also inside a template literal (https://${host}/...).
+# Not matched: an argument only inside the query string, an argument that selects a fixed URL
+# (SOURCES[args.name]), any other parameter name, a resolver that passes the argument through a
+# helper function (needs data flow: semgrep apollo-axios-ssrf or CodeQL).
+# Catalogue D05-003; mestjs fixtures/catalogue/D05-003.
+# Real repos (122): 0 hits, so precision is shown on fixtures only.
+id: KEUR-NODE-285
+maturity: 3
+title: GraphQL resolver argument used as the outgoing request URL
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 12
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:axios(?:\.(?:get|post|put|patch|delete|head|request))?|got(?:\.\w+)?|fetch|request|needle|superagent)\s*\(\s*(?:\{\s*url\s*:\s*)?(?:args|input|params)\s*\.\s*\w*(?:[Uu]rl|[Uu]ri|[Hh]ost|[Ee]ndpoint|[Ll]ink|[Tt]arget)\w*\s*[,)}]
+    message: "A resolver argument is used as the URL of an outgoing request, so a caller can make the server reach internal hosts (CWE-918). Map the argument to an allowlisted URL."
+  - regex: (?s)@Args\s*\([^)]*\)\s*(?:readonly\s+)?(?:host|url|uri|endpoint|target|link)\b[\s\S]{0,600}?\b(?:axios(?:\.\w+)?|got(?:\.\w+)?|fetch|request)\s*\(\s*[`'"]?(?:https?:\/\/)?\$?\{?\s*(?:host|url|uri|endpoint|target|link)\b
+    message: "A GraphQL @Args value is used as the host or URL of an outgoing request, so a caller can make the server reach internal hosts (CWE-918)."
+fix: "Resolve the argument against an allowlist of fixed upstream URLs before the request."

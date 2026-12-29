@@ -1,0 +1,33 @@
+# A session id or session token is read from the query string, route params or request body, or
+# put in a URL (CWE-598). URLs end up in logs, browser history, the Referer header and shared
+# links, so the session id leaks and a link can fix someone else's session. The session id belongs
+# in a cookie only.
+# Matched: req.query/params/body with a name such as sessionId, session_id, sid, sessionToken,
+# jsessionid (dot, bracket and destructuring form), the NestJS decorators @Query('sessionId') /
+# @Param('sid') / @Body('sessionId'), and URLs built with ;jsessionid= or ?sid=${...}.
+# Not matched: a generic token field (req.body.token, @Body() dto with a token property: needs
+# data flow to know it is a session id), email or password-reset tokens, page and sort params.
+# Real repositories (122): 0 hits, precision on real code is unmeasured.
+# Catalogue D06-068; mestjs fixtures/catalogue/D06-068.
+id: KEUR-SESS-305
+maturity: 3
+title: Session id read from the URL or request body
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?i)\b(?:req|request|ctx\.request)\.(?:query|params|body)\s*(?:\.\s*|\[\s*['"`])(?:session[_-]?id|sess[_-]?id|session[_-]?token|jsessionid|sid)\b
+    message: "A session id is read from the query string, params or body. It then leaks through logs, history and Referer, and can be planted by a link (CWE-598). Accept it from the cookie only."
+  - regex: (?i)\{[^}]*\b(?:session[_-]?id|session[_-]?token|jsessionid|sid)\b[^}]*\}\s*=\s*(?:req|request)\.(?:query|params|body)\b
+    message: "A session id is destructured from the query string, params or body. Accept it from the cookie only (CWE-598)."
+  - regex: (?i)@(?:Query|Param|Body|Headers)\s*\(\s*['"`](?:session[_-]?id|session[_-]?token|jsessionid|sid)['"`]
+    message: "A NestJS handler takes the session id from the URL or body. Accept it from the cookie only (CWE-598)."
+  - regex: (?i);jsessionid=|[?&](?:session[_-]?id|sid|jsessionid)=(?:\$\{|['"`]\s*\+)
+    message: "A session id is placed in a URL. URLs leak through logs, history and Referer (CWE-598)."
+fix: "Read the session id from the session cookie (HttpOnly, Secure) and never put it in a URL or a body."

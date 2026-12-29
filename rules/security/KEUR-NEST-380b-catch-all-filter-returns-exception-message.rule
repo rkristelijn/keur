@@ -1,0 +1,28 @@
+# A catch-all Nest exception filter that copies the exception message into the response
+# (CWE-209). @Catch() with no argument also receives internal errors (database, file system),
+# so their message and details reach the client. Matched, within a 12-line window: @Catch()
+# followed by a response json/send that includes exception.message, exception.stack or
+# exception.toString().
+# Not matched: @Catch(HttpException) filters (their message is meant for the client), a filter
+# that logs the message and answers with a fixed text, messages built in another function.
+# Catalogue D10-064; mestjs fixtures/catalogue/D10-064.
+# Real repos (122): 0 hits.
+id: KEUR-NEST-380b
+maturity: 3
+title: Catch-all exception filter returns the exception message
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 12
+skip_comments: true
+target:
+  extensions: .ts .js
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: @Catch
+patterns:
+  - regex: (?s)@Catch\s*\(\s*\)[\s\S]{0,600}?\.\s*(?:json|send)\s*\(\s*\{[^}]{0,300}?\b(?:exception|err|error|e)\s*\.\s*(?:message|stack)\b
+    message: "A catch-all exception filter puts the exception message in the response, so internal error text reaches the client (CWE-209). Log it and return a fixed message."
+fix: "Log the exception and answer with a fixed message; pass the message through only for HttpException."

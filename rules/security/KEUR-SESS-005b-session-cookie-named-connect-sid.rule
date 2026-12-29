@@ -1,0 +1,21 @@
+# The express-session default cookie name set explicitly (CWE-200). See KEUR-SESS-005.
+# Catalogue D06-064; mestjs fixtures/catalogue/D06-064.
+id: KEUR-SESS-005b
+maturity: 3
+title: Session cookie explicitly named connect.sid
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.7
+skip_comments: true
+requires:
+  lang: js ts
+  framework: express-session
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+patterns:
+  - regex: \bname\s*:\s*['"]connect\.sid['"]
+    message: "The session cookie is named connect.sid, the express-session default, which reveals the framework (CWE-200)."
+fix: "Use a neutral name, for example name: '__Host-sid'."

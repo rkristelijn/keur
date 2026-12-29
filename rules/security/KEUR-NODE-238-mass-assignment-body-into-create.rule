@@ -1,0 +1,31 @@
+# Mass assignment in a registration or create path (CWE-915, CWE-269). The request body is spread
+# or passed whole into a create, save or update call, or a privileged field (role, isAdmin, verified)
+# is copied from the payload, so a client can register as admin.
+# Matched: create/save/insert/update/build/upsert with ...req.body, ...body or the body itself
+# as the object argument; Object.assign(entity, req.body); role/isAdmin/emailVerified/tenantId/plan
+# copied from dto, body, payload or req.body with the same property name. Overlaps SEC-014 and
+# KEUR-NEST-010 on the plain spread shapes; this rule adds the spread inside create({ ...req.body }),
+# the Object.assign form and the privileged field copy.
+# Not matched: the body copied to a variable first (taint), a DTO that has a role field (types).
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-044; mestjs fixtures/catalogue/D02-044.
+id: KEUR-NODE-238
+maturity: 3
+title: Request body spread into create or save, or privileged field taken from the payload
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \.\s*(?:create|save|insert|insertOne|insertMany|update|updateOne|updateMany|findOneAndUpdate|findByIdAndUpdate|upsert|build|add)\s*\(\s*(?:\{[^}]*)?\.\.\.\s*(?:req|request|ctx\.request)\s*\.\s*body\b
+    message: "The request body is spread into a create or update call, so the client can set any field, including role or isAdmin (CWE-915). Pick the allowed fields one by one."
+  - regex: \bObject\s*\.\s*assign\s*\(\s*[\w$.]+\s*,\s*(?:req|request|ctx\.request)\s*\.\s*body\b
+    message: "Object.assign copies the whole request body onto an object, so the client can set any field (CWE-915). Pick the allowed fields."
+  - regex: \b(?:role|roles|isAdmin|is_admin|admin|isSuperuser|emailVerified|isVerified|verified|tenantId|plan)\s*:\s*(?:dto|body|registerDto|signUpDto|createUserDto|req\.body|request\.body)\s*\??\.\s*(?:role|roles|isAdmin|is_admin|admin|isSuperuser|emailVerified|isVerified|verified|tenantId|plan)\b
+    message: "A privileged field is taken from the client payload (CWE-915, CWE-269). Set role and verification flags on the server."
+fix: "Copy only the allowed fields from a validated DTO and set role, verified and tenant on the server."
