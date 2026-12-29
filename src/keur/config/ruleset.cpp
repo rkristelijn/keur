@@ -31,7 +31,12 @@ std::vector<Rule> filter_disabled(std::vector<Rule> rules,
 
 std::vector<StaleDisabled> stale_disabled(const std::vector<Rule>& loaded,
                                           const std::set<std::string>& disabled) {
-    auto family = [](const std::string& id) { return id.substr(0, id.rfind('-')); };
+    // The family is the id up to its last dash; an id without a dash has no family, so a
+    // loaded "SECRET" is never a sibling of a disabled "SECRET-001".
+    auto family = [](const std::string& id) {
+        const auto pos = id.rfind('-');
+        return pos == std::string::npos ? std::string{} : id.substr(0, pos);
+    };
     std::set<std::string> ids;
     for (const auto& r : loaded) ids.insert(r.id);
     std::vector<StaleDisabled> out;

@@ -16,9 +16,9 @@ patterns:
   # -sf / -fs in one option cluster, or -s and -f as separate options. A backup option
   # (-b in a cluster, --backup) keeps the old target, so it is not reported.
   - regex: ^(?:[^#"'\\]|\\.|"(?:[^"\\]|\\.)*"|'[^']*'|[^\s;&|()#"'\\]#)*(?:"(?:[^"\\]|\\.)*|'[^']*)?(?:\bln\s+-[A-Za-z]*s[A-Za-z]*f[A-Za-z]*\s|\bln\s+-[A-Za-z]*f[A-Za-z]*s[A-Za-z]*\s)
-    exclude: \bln\b[^|;&]*?\s-[A-Za-z]*b[A-Za-z]*\s|\bln\b[^|;&]*--backup
+    exclude: \bln\b[^|;&]*?\s-[A-Za-z]*b[A-Za-z]*\s|\bln\b[^|;&]*--backup(?:\s|$|=(?:numbered|t|existing|nil|simple|never)\b)
     message: "ln -sf silently replaces an existing real file. A forced link without a backup destroys the user's local config."
   - regex: ^(?:[^#"'\\]|\\.|"(?:[^"\\]|\\.)*"|'[^']*'|[^\s;&|()#"'\\]#)*(?:"(?:[^"\\]|\\.)*|'[^']*)?(?:\bln(?:\s+-[A-Za-z]+)*\s+-[A-Za-z]*s[A-Za-z]*(?:\s+-[A-Za-z]+)*\s+-[A-Za-z]*f[A-Za-z]*\s|\bln(?:\s+-[A-Za-z]+)*\s+-[A-Za-z]*f[A-Za-z]*(?:\s+-[A-Za-z]+)*\s+-[A-Za-z]*s[A-Za-z]*\s)
-    exclude: \bln\b[^|;&]*?\s-[A-Za-z]*b[A-Za-z]*\s|\bln\b[^|;&]*--backup
+    exclude: \bln\b[^|;&]*?\s-[A-Za-z]*b[A-Za-z]*\s|\bln\b[^|;&]*--backup(?:\s|$|=(?:numbered|t|existing|nil|simple|never)\b)
     message: "ln -s -f silently replaces an existing real file. A forced link without a backup destroys the user's local config."
 fix: Move an existing non-symlink target to a timestamped backup first, make the step idempotent, and give uninstall the symmetric restore.
