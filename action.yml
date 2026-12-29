@@ -78,8 +78,10 @@ runs:
         if [ -n "${KEUR_HOME:-}" ]; then echo "keur: using KEUR_HOME=$KEUR_HOME"; exit 0; fi
         tag=$KEUR_VERSION
         if [ "$tag" = latest ]; then
-          tag=$(curl -fsSL https://api.github.com/repos/rkristelijn/keur/releases/latest \
-            | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)
+          # The releases page redirects to .../releases/tag/<tag>; no API call, so no anonymous
+          # API rate limit (the API answered 403 on shared runners).
+          tag=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/rkristelijn/keur/releases/latest \
+            | sed -n 's#.*/releases/tag/##p')
         fi
         [ -n "$tag" ] || { echo "keur: could not resolve the release tag" >&2; exit 1; }
         mkdir -p "$RULES_DIR"
@@ -93,8 +95,13 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       run: |
         set -eu
-        # keur exits 0 with "no rules found" when it has no rules; a gate that checked nothing
-        # must not pass, so that message fails the step.
+        # A gate that checked nothing must not pass. keur check (the default) reports nothing and
+        # exits 0 when it loads no rules, and keur scan only prints "no rules found", so require
+        # rule files before running and also fail on that message.
+        if [ -z "$(find "${KEUR_HOME:-/nonexistent}/rules" -name '*.rule' -print 2>/dev/null | head -1)" ]; then
+          echo "keur: no rule files under KEUR_HOME=${KEUR_HOME:-<unset>}/rules, failing" >&2
+          exit 1
+        fi
         err=$(mktemp)
         rc=0
         keur ${{ inputs.args }} 2> "$err" || rc=$?
