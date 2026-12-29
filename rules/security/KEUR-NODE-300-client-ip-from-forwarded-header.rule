@@ -8,6 +8,7 @@
 # Real repositories (122): 0 hits. No false positive found; the header is rare in the sample, so precision on real code is unmeasured.
 # Catalogue D06-015; mestjs fixtures/catalogue/D06-015.
 id: KEUR-NODE-300
+maturity: 3
 title: Client IP taken from the raw X-Forwarded-For header
 category: security
 severity: warning

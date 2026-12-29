@@ -8,6 +8,7 @@
 # closing brace is read (accepted false negative). Catalogue D11-010; mestjs fixtures/catalogue/D11-010.
 # Real-repo result: 7 windows in 5 repositories, all true (npm: aliases, a tarball URL and a git URL as override values).
 id: SCA-405
+maturity: 3
 title: Override or resolution replaces a package source or pins a vulnerable range
 category: supply-chain
 severity: warning

@@ -2,6 +2,7 @@
 # (CWE-862). See KEUR-NEXT-273. Block scope: an async function that contains the directive must
 # also contain an auth-like call. Catalogue D04-115; mestjs fixtures/catalogue/D04-115.
 id: KEUR-NEXT-273b
+maturity: 3
 title: Inline server action without an authorization call
 category: security
 severity: info

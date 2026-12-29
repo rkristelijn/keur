@@ -6,6 +6,7 @@
 # parameters (the documented safe use), the tagged-template form.
 # Catalogue D01-006, D01-013; mestjs fixtures/catalogue/D01-006, D01-013.
 id: KEUR-SQLI-011
+maturity: 3
 title: Prisma raw query built from a string instead of a tagged template
 category: sqli
 severity: critical

@@ -6,6 +6,7 @@
 # package.json, is an accepted false negative. Catalogue D11-056; mestjs fixtures/catalogue/D11-056.
 # Real-repo result: 0 hits on the real repositories.
 id: SCA-403
+maturity: 3
 title: pnpm allows all dependency build scripts, or has a long build allowlist
 category: supply-chain
 severity: warning

@@ -10,6 +10,7 @@
 # Catalogue D09-004, D09-046, D09-048, D09-052; mestjs fixtures/catalogue/<cid>.
 # Real-repo result: see KEUR-NODE-360 in the batch report (out/d09-headers-runtime.tsv).
 id: KEUR-NODE-360
+maturity: 3
 title: helmet protection disabled by option (false)
 category: security
 severity: warning

@@ -4,6 +4,7 @@
 # Not matched: kid used as a lookup in a fixed map, a fixed JWKS URL.
 # Catalogue D06-090; mestjs fixtures/catalogue/D06-090.
 id: EX-SEC-033
+maturity: 3
 title: JWT key path or URL taken from the token header (kid, jku, x5u)
 category: security
 severity: critical

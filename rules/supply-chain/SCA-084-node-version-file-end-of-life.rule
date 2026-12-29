@@ -3,6 +3,7 @@
 # every April and October against https://github.com/nodejs/Release).
 # Catalogue D12-029; mestjs fixtures/catalogue/D12-029.
 id: SCA-084
+maturity: 3
 title: .nvmrc or .node-version pins an end-of-life Node.js line
 category: supply-chain
 severity: warning

@@ -5,6 +5,7 @@
 # accepted false negative). Catalogue D12-071; mestjs fixtures/catalogue/D12-071.
 # Real repos (122): 0 hits (no sitemap.xml with such paths).
 id: WEB-SEC-421
+maturity: 3
 title: sitemap.xml lists a non-public path
 category: security
 severity: warning

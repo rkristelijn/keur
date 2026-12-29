@@ -8,6 +8,7 @@
 # RolesGuard with a global auth guard on purpose, so the confidence is low and the rule is advisory.
 # Catalogue D04-075; mestjs fixtures/catalogue/D04-075.
 id: KEUR-NEST-266
+maturity: 3
 title: Guard or middleware returns true or next() when no rule matches
 category: security
 severity: info

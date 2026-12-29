@@ -7,6 +7,7 @@
 # negative (use ZAP or AI review).
 # Catalogue D03-072; mestjs fixtures/catalogue/D03-072. Real repos: see report.
 id: WEB-SEC-244
+maturity: 3
 title: SVG upload accepted or user SVG sent inline without a sanitizer
 category: security
 severity: warning

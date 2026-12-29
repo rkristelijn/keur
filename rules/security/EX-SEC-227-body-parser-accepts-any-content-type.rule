@@ -9,6 +9,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-110; mestjs fixtures/catalogue/D02-110.
 id: EX-SEC-227
+maturity: 3
 title: Body parser accepts any content type, or text/raw parser mounted globally
 category: security
 severity: warning

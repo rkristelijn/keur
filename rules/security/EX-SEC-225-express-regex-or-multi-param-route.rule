@@ -10,6 +10,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-085; mestjs fixtures/catalogue/D02-085.
 id: EX-SEC-225
+maturity: 3
 title: Express route with a RegExp or two parameters in one segment
 category: security
 severity: warning

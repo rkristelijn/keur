@@ -10,6 +10,7 @@
 # only when the request value is used directly). Catalogue D01-083; mestjs fixtures/catalogue/D01-083.
 # Real repos (122, d01-injection-a scan): no hits in 122 repos (fixtures only).
 id: KEUR-NODE-207
+maturity: 3
 title: res.render with a request-derived view name or request object as locals
 category: security
 severity: warning

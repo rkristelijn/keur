@@ -6,6 +6,7 @@
 # javascript: links inside Markdown.
 # Catalogue D03-071; mestjs fixtures/catalogue/D03-071. Real repos: see report.
 id: WEB-SEC-250
+maturity: 3
 title: Markdown rendered with raw HTML enabled or without a sanitizer
 category: security
 severity: info

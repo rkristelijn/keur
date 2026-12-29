@@ -8,6 +8,7 @@
 # Catalogue D05-095; mestjs fixtures/catalogue/D05-095.
 # Real repos (122): 0 hits, so precision is shown on fixtures only.
 id: KEUR-NODE-290
+maturity: 3
 title: Apollo HTTP batching enabled without a limit
 category: security
 severity: warning

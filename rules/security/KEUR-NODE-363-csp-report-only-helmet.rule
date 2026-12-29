@@ -6,6 +6,7 @@
 # Catalogue D09-016; mestjs fixtures/catalogue/D09-016.
 # Real-repo result: see KEUR-NODE-363 in the batch report (out/d09-headers-runtime.tsv).
 id: KEUR-NODE-363
+maturity: 3
 title: helmet Content-Security-Policy in report-only mode
 category: security
 severity: warning

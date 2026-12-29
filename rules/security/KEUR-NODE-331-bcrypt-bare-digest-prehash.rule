@@ -6,6 +6,7 @@
 # Catalogue D07-013; mestjs fixtures/catalogue/D07-013.
 # Real repos: 122 repositories scanned, 0 hits.
 id: KEUR-NODE-331
+maturity: 3
 title: bcrypt fed with a bare createHash digest (pre-hash without a secret)
 category: security
 severity: warning

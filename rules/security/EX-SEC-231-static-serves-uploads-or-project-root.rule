@@ -8,6 +8,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-011; mestjs fixtures/catalogue/D02-011.
 id: EX-SEC-231
+maturity: 3
 title: Static serving over uploads or the project root, upload destination under public
 category: security
 severity: warning

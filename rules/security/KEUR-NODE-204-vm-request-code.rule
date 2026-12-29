@@ -9,6 +9,7 @@
 # Catalogue D01-063; mestjs fixtures/catalogue/D01-063.
 # Real repos (122, d01-injection-a scan): no hits in 122 repos (precision not measurable, fixtures only).
 id: KEUR-NODE-204
+maturity: 3
 title: Request data run as code by node:vm
 category: security
 severity: warning

@@ -5,6 +5,7 @@
 # Catalogue D07-010; mestjs fixtures/catalogue/D07-010.
 # Real repos: 122 repositories scanned, 0 hits.
 id: KEUR-NODE-324
+maturity: 3
 title: scrypt with default or low cost, or a literal salt
 category: security
 severity: warning

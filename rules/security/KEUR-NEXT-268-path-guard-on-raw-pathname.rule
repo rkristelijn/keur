@@ -5,6 +5,7 @@
 # '/auth'; the bad Next fixture is a false negative and a typescript-eslint or AI review item.
 # Real repos: 0 hits. Catalogue D04-122; mestjs fixtures/catalogue/D04-122.
 id: KEUR-NEXT-268
+maturity: 3
 title: Express auth applied only when the path equals one literal
 category: security
 severity: info

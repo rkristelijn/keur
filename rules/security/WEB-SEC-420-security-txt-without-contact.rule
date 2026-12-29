@@ -5,6 +5,7 @@
 # known web root, see PROJ-003 for SECURITY.md). Catalogue D12-071; mestjs fixtures/catalogue/D12-071.
 # Real repos (122): 0 hits (no security.txt in the repos).
 id: WEB-SEC-420
+maturity: 3
 title: security.txt has no Contact field
 category: security
 severity: warning

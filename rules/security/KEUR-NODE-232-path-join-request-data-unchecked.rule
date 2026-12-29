@@ -8,6 +8,7 @@
 # KEUR-NODE-232b. Accepted false negatives: the value copied to a variable first, a handler written
 # as a named function declared elsewhere, the check done in a middleware.
 id: KEUR-NODE-232
+maturity: 3
 title: Request data in path.join/path.resolve without a containment check
 category: security
 severity: warning

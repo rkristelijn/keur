@@ -7,6 +7,7 @@
 # Catalogue D01-065; mestjs fixtures/catalogue/D01-065.
 # Real repos (122, d01-injection-a scan): no hits in 122 repos (fixtures only).
 id: KEUR-NODE-204b
+maturity: 3
 title: Request data run through vm2
 category: security
 severity: warning

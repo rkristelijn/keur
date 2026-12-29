@@ -9,6 +9,7 @@
 # Catalogue D10-026; mestjs fixtures/catalogue/D10-026.
 # Real repos (122): 0 hits.
 id: KEUR-NODE-390
+maturity: 3
 title: HTTP server timeout disabled or very large
 category: security
 severity: warning

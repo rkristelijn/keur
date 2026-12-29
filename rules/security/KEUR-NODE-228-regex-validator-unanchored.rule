@@ -9,6 +9,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-119; mestjs fixtures/catalogue/D02-119.
 id: KEUR-NODE-228
+maturity: 3
 title: Validation regex not anchored or alternation splits the anchors
 category: security
 severity: warning

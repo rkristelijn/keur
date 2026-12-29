@@ -8,6 +8,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-135; mestjs fixtures/catalogue/D02-135.
 id: KEUR-NEST-223
+maturity: 3
 title: DTO is an interface or a type-only import, so ValidationPipe validates nothing
 category: security
 severity: warning

@@ -10,6 +10,7 @@
 # Catalogue D09-022; mestjs fixtures/catalogue/D09-022.
 # Real-repo result: see WEB-SEC-368 in the batch report (out/d09-headers-runtime.tsv).
 id: WEB-SEC-368
+maturity: 3
 title: CSP string starting with script-src and without default-src
 category: security
 severity: info

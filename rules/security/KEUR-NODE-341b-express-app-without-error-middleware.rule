@@ -7,6 +7,7 @@
 # makes this rule advisory), Fastify and Nest apps.
 # Catalogue D08-026; mestjs fixtures/catalogue/D08-026.
 id: KEUR-NODE-341b
+maturity: 4
 title: Express app created without an error middleware
 category: security
 severity: info

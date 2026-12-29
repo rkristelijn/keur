@@ -3,6 +3,7 @@
 # account as well. Advisory: an IP-only limiter is fine for generic API throttling.
 # Catalogue D06-002; mestjs fixtures/catalogue/D06-002.
 id: EX-SEC-036
+maturity: 3
 title: Login rate limiter keyed by IP only
 category: security
 severity: info

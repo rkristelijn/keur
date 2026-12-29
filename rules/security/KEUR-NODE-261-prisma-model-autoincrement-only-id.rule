@@ -7,6 +7,7 @@
 # layer behind a real ownership check.
 # TypeORM is KEUR-NODE-261b. Catalogue D04-053; mestjs fixtures/catalogue/D04-053.
 id: KEUR-NODE-261
+maturity: 3
 title: Prisma model with an autoincrement id and no random public id
 category: security
 severity: info

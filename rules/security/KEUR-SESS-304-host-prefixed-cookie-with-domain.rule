@@ -6,6 +6,7 @@
 # Real repositories (122): 0 hits, precision on real code is unmeasured.
 # Catalogue D06-058; mestjs fixtures/catalogue/D06-058.
 id: KEUR-SESS-304
+maturity: 3
 title: __Host- prefixed cookie sets a Domain
 category: security
 severity: warning

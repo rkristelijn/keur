@@ -11,6 +11,7 @@
 # .eslintrc files are KEUR-CFG-003b.
 # Catalogue D10-137; mestjs fixtures/catalogue/D10-137.
 id: KEUR-CFG-003b
+maturity: 3
 title: Legacy root .eslintrc without a security plugin
 category: security
 severity: info

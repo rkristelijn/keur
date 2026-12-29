@@ -8,6 +8,7 @@
 # Catalogue D01-017, D01-018; mestjs fixtures/catalogue/D01-017, D01-018.
 # Real repos (122): 7 hits at first, all jscodeshift j.literal() in codemods; a bare literal() now needs no receiver, 0 hits left.
 id: KEUR-SQLI-010
+maturity: 3
 title: Knex raw builder or Sequelize.literal gets an interpolated SQL fragment
 category: sqli
 severity: critical

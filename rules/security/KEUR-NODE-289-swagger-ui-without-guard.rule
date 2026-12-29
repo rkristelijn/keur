@@ -8,6 +8,7 @@
 # Catalogue D05-065; mestjs fixtures/catalogue/D05-065.
 # Real repos (122): 0 hits, so precision is shown on fixtures only.
 id: KEUR-NODE-289
+maturity: 3
 title: Swagger UI mounted without an environment check or auth
 category: security
 severity: warning

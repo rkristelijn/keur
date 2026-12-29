@@ -5,6 +5,7 @@
 # Catalogue D07-034; mestjs fixtures/catalogue/D07-034.
 # Real repos: 122 repositories scanned, 0 hits.
 id: KEUR-NODE-320
+maturity: 3
 title: RSA key or DH group below 2048 bits
 category: security
 severity: warning

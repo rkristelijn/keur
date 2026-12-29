@@ -8,6 +8,7 @@
 # Catalogue D10-060; mestjs fixtures/catalogue/D10-060.
 # Real repos (122): 0 hits.
 id: KEUR-NODE-381
+maturity: 3
 title: net.createServer callback without an error listener on the socket
 category: security
 severity: warning

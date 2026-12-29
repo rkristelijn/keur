@@ -3,6 +3,7 @@
 # Options passed as a variable (session(opts)) are not checked. KEUR-SESS-005b covers an
 # explicit name: 'connect.sid'. Catalogue D06-064; mestjs fixtures/catalogue/D06-064.
 id: KEUR-SESS-005
+maturity: 3
 title: express-session without a cookie name (default connect.sid)
 category: security
 severity: info

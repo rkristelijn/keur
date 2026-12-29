@@ -9,6 +9,7 @@
 # replaced by a client module that imports the db client.
 # Catalogue D08-115; mestjs fixtures/catalogue/D08-115. Related: BUILD-005 (env in client).
 id: KEUR-NEXT-354
+maturity: 3
 title: 'use client' module imports a server-only module
 category: security
 severity: warning

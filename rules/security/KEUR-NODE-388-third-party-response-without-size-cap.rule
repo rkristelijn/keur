@@ -9,6 +9,7 @@
 # Catalogue D10-028; mestjs fixtures/catalogue/D10-028.
 # Real repos (122): 17 hits at first, localhost calls now excluded (3 false positives fixed); the rest are literal third-party URLs read without a cap, true to the shape, hence advisory.
 id: KEUR-NODE-388
+maturity: 3
 title: Third-party response read without a size cap
 category: security
 severity: info

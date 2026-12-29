@@ -8,6 +8,7 @@
 # Catalogue D10-060; mestjs fixtures/catalogue/D10-060.
 # Real repos (122): 4 hits (after excluding __tests__), createReadStream piped without a listener in a static file server, a shim and an archive helper; true positives of the shape.
 id: KEUR-NODE-381b
+maturity: 3
 title: fs read or write stream piped without an error listener
 category: security
 severity: warning

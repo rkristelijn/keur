@@ -10,6 +10,7 @@
 # Catalogue D10-067; mestjs fixtures/catalogue/D10-067.
 # Real repos (122): 22 hits at first, all false positives (probe helpers returning true, build scripts that log in catch, bundled polyfills). Fixed by restricting return true to canActivate and excluding webpack and .min. files; 0 hits now (shape not found in these repos).
 id: KEUR-NODE-383
+maturity: 3
 title: Authorization or validation check fails open (catch continues)
 category: security
 severity: warning

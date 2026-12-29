@@ -8,6 +8,7 @@
 # false negatives). Use DOMPurify or sanitize-html instead.
 # Catalogue D03-090 and D03-013; mestjs fixtures/catalogue/D03-090 and D03-013. Real repos: see report.
 id: WEB-SEC-247
+maturity: 3
 title: Markup removed with a single-pass regex replace instead of a sanitizer
 category: security
 severity: warning

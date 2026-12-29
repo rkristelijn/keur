@@ -11,6 +11,7 @@
 # Real repositories (122): 0 hits, precision on real code is unmeasured.
 # Catalogue D06-070; mestjs fixtures/catalogue/D06-070.
 id: KEUR-SESS-306
+maturity: 3
 title: Logout clears the cookie but does not end the server-side session
 category: security
 severity: warning

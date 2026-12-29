@@ -4,6 +4,7 @@
 # alternatives. An import for a trusted use (a REPL, a build tool) is accepted with keur:ignore.
 # Catalogue D01-062; mestjs fixtures/catalogue/D01-062.
 id: KEUR-NODE-020
+maturity: 3
 title: node:vm or vm2 imported (not a sandbox for untrusted code)
 category: security
 severity: info

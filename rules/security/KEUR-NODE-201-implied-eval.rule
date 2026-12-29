@@ -9,6 +9,7 @@
 # Catalogue D01-052; mestjs fixtures/catalogue/D01-052.
 # Real repos (122, d01-injection-a scan): 67 unique hits, all new Function or string timers on non-literal or code strings in first-party and vendored code. One false positive shape fixed (Function('return this') and other all-literal Function calls); html5shiv minified lines with a literal Function body still match (minified, accepted).
 id: KEUR-NODE-201
+maturity: 3
 title: Implied eval, Function constructor or timer given a string
 category: security
 severity: warning

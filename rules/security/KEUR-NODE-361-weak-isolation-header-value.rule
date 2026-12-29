@@ -10,6 +10,7 @@
 # Catalogue D09-046, D09-051, D09-053; mestjs fixtures/catalogue/<cid>.
 # Real-repo result: see KEUR-NODE-361 in the batch report (out/d09-headers-runtime.tsv).
 id: KEUR-NODE-361
+maturity: 3
 title: Security header set to its weak value (COOP unsafe-none, DNS prefetch on, cross-domain policies all)
 category: security
 severity: warning

@@ -7,6 +7,7 @@
 # Catalogue D10-019; mestjs fixtures/catalogue/D10-019.
 # Real repos (122): 22 hits at first, 3 after dropping Service receivers (Angular services named find() were false positives) and bundled example-app files; the rest are real unbounded finds.
 id: KEUR-NODE-387
+maturity: 3
 title: find or findAll without a limit
 category: security
 severity: info

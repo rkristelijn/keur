@@ -8,6 +8,7 @@
 # handler altogether is KEUR-NODE-341b.
 # Catalogue D08-026; mestjs fixtures/catalogue/D08-026.
 id: KEUR-NODE-341
+maturity: 3
 title: Error middleware registered before routes
 category: security
 severity: warning

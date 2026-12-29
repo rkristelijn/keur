@@ -6,6 +6,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-003; mestjs fixtures/catalogue/D02-003. See KEUR-NODE-232.
 id: KEUR-NODE-232b
+maturity: 3
 title: Path traversal blacklist done with replace of ../
 category: security
 severity: warning

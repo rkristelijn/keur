@@ -9,6 +9,7 @@
 # Catalogue D10-016; mestjs fixtures/catalogue/D10-016.
 # Real repos (122): 1 hit at first, a false positive where the window crossed into the next one-line route; the handler body must now open with a brace, 0 hits.
 id: KEUR-NODE-389
+maturity: 3
 title: Synchronous or CPU-heavy call inside a route handler
 category: security
 severity: info

@@ -8,6 +8,7 @@
 # Catalogue D07-030; mestjs fixtures/catalogue/D07-030.
 # Real repos: 122 repositories scanned, 0 hits after two fixes (zero-filled Uint8Array later filled by getRandomValues, cipherKey literals in _test. files).
 id: KEUR-NODE-328
+maturity: 3
 title: Cipher with constant or key-derived IV, or hardcoded key
 category: security
 severity: warning

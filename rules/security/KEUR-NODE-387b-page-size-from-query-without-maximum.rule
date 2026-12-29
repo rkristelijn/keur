@@ -6,6 +6,7 @@
 # Catalogue D10-019; mestjs fixtures/catalogue/D10-019.
 # Real repos (122): 0 hits.
 id: KEUR-NODE-387b
+maturity: 3
 title: Page size from the query string without a maximum
 category: security
 severity: warning

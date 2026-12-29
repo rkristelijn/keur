@@ -4,6 +4,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-051; mestjs fixtures/catalogue/D02-051.
 id: KEUR-NEST-222b
+maturity: 3
 title: ValidationPipe options without whitelist
 category: security
 severity: warning

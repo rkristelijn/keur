@@ -8,6 +8,7 @@
 # and A11Y-045/A11Y-049 style checks of valid autocomplete tokens.
 # Catalogue D08-089; mestjs fixtures/catalogue/D08-089.
 id: WEB-SEC-343
+maturity: 3
 title: Sensitive input is a plain text field or allows autofill
 category: security
 severity: warning

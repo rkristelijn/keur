@@ -5,6 +5,7 @@
 # under another name is an accepted false negative.
 # Catalogue D03-100; mestjs fixtures/catalogue/D03-100. Real repos: see report.
 id: WEB-SEC-248
+maturity: 3
 title: AngularJS Strict Contextual Escaping disabled or trustAs on a value
 category: security
 severity: warning

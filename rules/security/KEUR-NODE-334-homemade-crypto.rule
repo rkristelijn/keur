@@ -6,6 +6,7 @@
 # Catalogue D07-038; mestjs fixtures/catalogue/D07-038.
 # Real repos: 122 repositories scanned, 0 hits after one fix (String.succ style this.charCodeAt(this.length - 1) + 1 no longer matches).
 id: KEUR-NODE-334
+maturity: 3
 title: Home-made cipher (XOR with key, char shifting) or crypto-js
 category: security
 severity: warning

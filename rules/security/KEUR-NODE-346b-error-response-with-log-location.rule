@@ -4,6 +4,7 @@
 # Not matched: log paths built from variables, paths in headers. Catalogue D08-009; mestjs
 # fixtures/catalogue/D08-009.
 id: KEUR-NODE-346b
+maturity: 3
 title: Error response contains a log file path
 category: security
 severity: warning

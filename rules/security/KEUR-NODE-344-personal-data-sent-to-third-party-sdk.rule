@@ -8,6 +8,7 @@
 # such as id, plan, role (those are the safe form).
 # Catalogue D08-094; mestjs fixtures/catalogue/D08-094.
 id: KEUR-NODE-344
+maturity: 3
 title: Whole user object, secret or email sent to analytics or Sentry
 category: security
 severity: warning

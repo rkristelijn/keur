@@ -7,6 +7,7 @@
 # Real repos (122): 22 main files without ValidationPipe, 3 have a pipe elsewhere (APP_PIPE): about 85 percent.
 # Catalogue D02-131; mestjs fixtures/catalogue/D02-131.
 id: KEUR-NEST-233
+maturity: 3
 title: NestJS main file without a global ValidationPipe
 category: security
 severity: warning

@@ -7,6 +7,7 @@
 # Catalogue D01-038; mestjs fixtures/catalogue/D01-038.
 # Real repos (122, d01-injection-a scan): 1 hit, a real sh.exec(cmd) in a Gruntfile.
 id: KEUR-NODE-203
+maturity: 3
 title: shelljs exec given a non-literal command
 category: security
 severity: warning

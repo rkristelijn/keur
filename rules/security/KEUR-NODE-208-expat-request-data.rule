@@ -8,6 +8,7 @@
 # fixtures/catalogue/D01-093.
 # Real repos (122, d01-injection-a scan): no hits in 122 repos (fixtures only).
 id: KEUR-NODE-208
+maturity: 3
 title: node-expat parser fed request data
 category: security
 severity: warning

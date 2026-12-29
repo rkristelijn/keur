@@ -7,6 +7,7 @@
 # Real repos (122): the first version had 1 hit, a local scripts/integration-test.js (false
 # positive), so scripts/ is excluded; now 0 hits.
 id: KEUR-NODE-283
+maturity: 3
 title: Test, sample or demo route registered unconditionally
 category: security
 severity: warning

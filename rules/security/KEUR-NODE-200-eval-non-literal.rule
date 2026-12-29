@@ -8,6 +8,7 @@
 # Catalogue D01-055; mestjs fixtures/catalogue/D01-055.
 # Real repos (122, d01-injection-a scan): 64 unique hits, almost all in vendored third-party libraries (dojo, prototype, requirejs, SlickGrid); one first-party, a real eval(expression) in matrix-pricing-engine. No false positives found.
 id: KEUR-NODE-200
+maturity: 3
 title: eval called with a non-literal argument
 category: security
 severity: warning

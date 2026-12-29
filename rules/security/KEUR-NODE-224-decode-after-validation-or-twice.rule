@@ -11,6 +11,7 @@
 # Real repos (122): 1 hit in a minified bundle, none in first-party code.
 # Catalogue D02-064; mestjs fixtures/catalogue/D02-064.
 id: KEUR-NODE-224
+maturity: 3
 title: Value URL-decoded twice or decoded inside a header or redirect call
 category: security
 severity: warning

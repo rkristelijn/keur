@@ -6,6 +6,7 @@
 # Catalogue D12-025; mestjs fixtures/catalogue/D12-025.
 # Real repos (122): 0 hits.
 id: SCA-421b
+maturity: 3
 title: pnpm lockfile resolves a package from a tarball URL or git repository
 category: supply-chain
 severity: info

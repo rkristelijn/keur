@@ -3,6 +3,7 @@
 # current date). See WEB-SEC-420. Catalogue D12-071; mestjs fixtures/catalogue/D12-071.
 # Real repos (122): 0 hits.
 id: WEB-SEC-420b
+maturity: 3
 title: security.txt has no Expires field
 category: security
 severity: warning

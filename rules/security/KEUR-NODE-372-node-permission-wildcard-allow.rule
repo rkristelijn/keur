@@ -9,6 +9,7 @@
 # Catalogue D09-097; mestjs fixtures/catalogue/D09-097.
 # Real-repo result: see KEUR-NODE-372 in the batch report (out/d09-headers-runtime.tsv).
 id: KEUR-NODE-372
+maturity: 3
 title: Node permission model with a wildcard fs allow list
 category: security
 severity: warning

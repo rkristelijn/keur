@@ -7,6 +7,7 @@
 # options object (cookie: { httpOnly, secure, sameSite }), tokens compared in two statements.
 # Catalogue D04-009; mestjs fixtures/catalogue/D04-009.
 id: KEUR-NODE-264
+maturity: 3
 title: CSRF token checked against a cookie only (csurf cookie mode, cookie compared with cookie)
 category: security
 severity: warning

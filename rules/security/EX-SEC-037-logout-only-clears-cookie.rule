@@ -4,6 +4,7 @@
 # Advisory: with short-lived tokens this can be an accepted risk.
 # Catalogue D06-097; mestjs fixtures/catalogue/D06-097.
 id: EX-SEC-037
+maturity: 3
 title: Logout only clears the cookie, the token stays valid
 category: security
 severity: info

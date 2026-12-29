@@ -6,6 +6,7 @@
 # served dist folder (build config), a bare dist folder.
 # Catalogue D08-047; mestjs fixtures/catalogue/D08-047.
 id: KEUR-NODE-342
+maturity: 3
 title: Static file serving over the home directory, filesystem root, node_modules or .git
 category: security
 severity: warning

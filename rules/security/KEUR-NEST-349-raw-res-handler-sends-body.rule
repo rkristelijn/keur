@@ -7,6 +7,7 @@
 # Real-repo result: 1 site, a favicon send of a file buffer (false positive), so advisory.
 # Catalogue D08-057; mestjs fixtures/catalogue/D08-057.
 id: KEUR-NEST-349
+maturity: 3
 title: Nest handler with raw @Res() sends the body itself
 category: security
 severity: info

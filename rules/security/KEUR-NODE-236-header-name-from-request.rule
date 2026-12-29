@@ -8,6 +8,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-029 (header half; the property half is KEUR-NODE-013); mestjs fixtures/catalogue/D02-029.
 id: KEUR-NODE-236
+maturity: 3
 title: HTTP header name taken from the request
 category: security
 severity: warning

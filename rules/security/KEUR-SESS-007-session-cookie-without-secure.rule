@@ -5,6 +5,7 @@
 # A cookie set without an options object, or with options from a variable, is not checked.
 # Catalogue D06-053; mestjs fixtures/catalogue/D06-053.
 id: KEUR-SESS-007
+maturity: 3
 title: Session or token cookie set without the secure option
 category: security
 severity: warning

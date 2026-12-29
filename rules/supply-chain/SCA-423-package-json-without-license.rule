@@ -4,6 +4,7 @@
 # (needs an SPDX list). Catalogue D12-075; mestjs fixtures/catalogue/D12-075.
 # Real repos (122): 54 hits, all lack license and private; most are internal unpublished libraries, so only advisory.
 id: SCA-423
+maturity: 3
 title: Publishable package.json without a license field
 category: supply-chain
 severity: info

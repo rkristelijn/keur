@@ -6,6 +6,7 @@
 # Catalogue D09-022; mestjs fixtures/catalogue/D09-022.
 # Real-repo result: see WEB-SEC-368b in the batch report (out/d09-headers-runtime.tsv).
 id: WEB-SEC-368b
+maturity: 3
 title: helmet CSP with useDefaults false and no defaultSrc
 category: security
 severity: info

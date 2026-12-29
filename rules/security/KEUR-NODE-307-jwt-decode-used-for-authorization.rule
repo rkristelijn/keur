@@ -10,6 +10,7 @@
 # Real repositories (122): 16 rows, 6 unique lines (3 repositories hold copies of the same code): 3 true (roles read from a decoded Authorization header), 3 false in spirit (a token just received from the identity provider, decoded for email or exp). About 50 percent, so the rule is advisory (info, 0.4).
 # Catalogue D06-087; mestjs fixtures/catalogue/D06-087.
 id: KEUR-NODE-307
+maturity: 3
 title: JWT decoded without verification and the claims used for authorization
 category: security
 severity: info

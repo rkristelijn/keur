@@ -8,6 +8,7 @@
 # route line at its END, and the exclude (429, incr, attempts: a hand-made per-account counter)
 # must see the handler start, not the lines before the route.
 id: EX-SEC-035
+maturity: 3
 title: Express login route in a project without any rate limiter
 category: security
 severity: warning

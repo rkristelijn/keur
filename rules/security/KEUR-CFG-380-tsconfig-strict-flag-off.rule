@@ -9,6 +9,7 @@
 # Catalogue D10-082, D10-090, D10-091, D10-092; mestjs fixtures/catalogue/D10-082 D10-090 D10-091 D10-092.
 # Real repos (122): 34 hits, all explicit false flags (strict false, strictNullChecks false, noImplicitAny false, strictPropertyInitialization false in Nest and Angular projects); read as true positives of the shape.
 id: KEUR-CFG-380
+maturity: 3
 title: tsconfig turns a strict compiler flag off
 category: security
 severity: warning

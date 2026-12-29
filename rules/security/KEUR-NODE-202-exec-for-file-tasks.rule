@@ -8,6 +8,7 @@
 # Catalogue D01-044; mestjs fixtures/catalogue/D01-044.
 # Real repos (122, d01-injection-a scan): 3 hits: two real execSync('rm -rf ...' + path) and ln -sf calls. One false positive shape fixed (exec of a sandbox API in a file without child_process: 4 hits removed).
 id: KEUR-NODE-202
+maturity: 3
 title: Shell exec used for a file task (mkdir, rm, cp, cat, tar)
 category: security
 severity: warning

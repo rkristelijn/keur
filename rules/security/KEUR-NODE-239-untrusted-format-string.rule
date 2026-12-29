@@ -8,6 +8,7 @@
 # Real repos (122): 4 hits, all console.log with an interpolated number and %j (harmless), counted as false positives.
 # Catalogue D02-062; mestjs fixtures/catalogue/D02-062; nearest existing check: semgrep unsafe-formatstring.
 id: KEUR-NODE-239
+maturity: 3
 title: Request data or an interpolated string used as a log format string
 category: security
 severity: warning

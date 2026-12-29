@@ -7,6 +7,7 @@
 # Catalogue D05-008; mestjs fixtures/catalogue/D05-008.
 # Real repos (122): 4 hits, all explicit follow settings (fetch redirect: 'follow' in an image proxy and twice in Signal, axios maxRedirects: 5); read as true positives of the shape, none fixed.
 id: KEUR-NODE-282
+maturity: 3
 title: HTTP client explicitly follows redirects
 category: security
 severity: warning

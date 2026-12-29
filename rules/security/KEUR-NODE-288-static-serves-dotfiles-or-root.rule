@@ -6,6 +6,7 @@
 # Catalogue D05-068; mestjs fixtures/catalogue/D05-068.
 # Real repos (122): 0 hits, so precision is shown on fixtures only.
 id: KEUR-NODE-288
+maturity: 3
 title: Static file server allows dotfiles or serves the project root
 category: security
 severity: warning

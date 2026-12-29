@@ -3,6 +3,7 @@
 # A hop count, 'loopback' or an address range is the safe form.
 # Catalogue D05-073; mestjs fixtures/catalogue/D05-073.
 id: EX-SEC-031
+maturity: 3
 title: trust proxy set to true (every forwarded header trusted)
 category: security
 severity: warning

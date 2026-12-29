@@ -8,6 +8,7 @@
 # Shape (2) also hits health-check skips in a file that mentions csrf: accepted false positive.
 # Catalogue D04-004; mestjs fixtures/catalogue/D04-004.
 id: KEUR-NODE-263
+maturity: 3
 title: CSRF check skipped by a predicate on the raw request url
 category: security
 severity: warning

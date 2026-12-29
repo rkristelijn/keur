@@ -1,6 +1,7 @@
 # The express-session default cookie name set explicitly (CWE-200). See KEUR-SESS-005.
 # Catalogue D06-064; mestjs fixtures/catalogue/D06-064.
 id: KEUR-SESS-005b
+maturity: 3
 title: Session cookie explicitly named connect.sid
 category: security
 severity: info

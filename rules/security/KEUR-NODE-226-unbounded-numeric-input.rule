@@ -10,6 +10,7 @@
 # Real repos (122): 1 hit after restricting to size-like field names (a DB row count, false positive); advisory.
 # Catalogue D02-107; mestjs fixtures/catalogue/D02-107.
 id: KEUR-NODE-226
+maturity: 3
 title: Coerced numeric request input used without a range check
 category: security
 severity: info

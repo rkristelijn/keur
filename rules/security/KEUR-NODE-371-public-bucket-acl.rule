@@ -10,6 +10,7 @@
 # Catalogue D09-106; mestjs fixtures/catalogue/D09-106.
 # Real-repo result: see KEUR-NODE-371 in the batch report (out/d09-headers-runtime.tsv).
 id: KEUR-NODE-371
+maturity: 3
 title: S3 bucket or object made public (public-read ACL, publicReadAccess)
 category: security
 severity: warning

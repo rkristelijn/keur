@@ -9,6 +9,7 @@
 # Real repos (122): 10 hits, 1 plausible export, the rest mime tables and upload forms; advisory.
 # Catalogue D02-106; mestjs fixtures/catalogue/D02-106.
 id: KEUR-NODE-239c
+maturity: 3
 title: text/csv response without neutralising formula cells
 category: security
 severity: info

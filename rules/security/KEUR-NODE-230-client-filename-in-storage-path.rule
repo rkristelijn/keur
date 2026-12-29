@@ -7,6 +7,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-006; mestjs fixtures/catalogue/D02-006.
 id: KEUR-NODE-230
+maturity: 3
 title: Client supplied file name used as storage name or in a file path
 category: security
 severity: warning

@@ -6,6 +6,7 @@
 # seen. Catalogue D11-100, D11-101; mestjs fixtures/catalogue/D11-100, D11-101.
 # Real-repo result: 58 hits in .npmrc, pnpm-workspace.yaml and .yarnrc.yml files; true as written (no gate in that file) but some are pnpm repos where the gate would sit in another file, so the rule is advisory.
 id: SCA-401
+maturity: 4
 title: Package manager config sets no release age gate
 category: supply-chain
 severity: info

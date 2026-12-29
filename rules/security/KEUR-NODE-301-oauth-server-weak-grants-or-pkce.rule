@@ -8,6 +8,7 @@
 # Real repositories (122): 0 hits. No real repository runs an OAuth server, so precision on real code is unmeasured.
 # Catalogue D06-114; mestjs fixtures/catalogue/D06-114.
 id: KEUR-NODE-301
+maturity: 3
 title: OAuth server enables implicit or password grant, wildcard redirect URI or optional PKCE
 category: security
 severity: warning

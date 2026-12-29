@@ -6,6 +6,7 @@
 # Not matched: policies built from variables or split over several string pieces.
 # Catalogue D09-018; mestjs fixtures/catalogue/D09-018.
 id: WEB-SEC-026
+maturity: 3
 title: CSP script-src or default-src allows unsafe-inline, a wildcard or data:
 category: security
 severity: warning

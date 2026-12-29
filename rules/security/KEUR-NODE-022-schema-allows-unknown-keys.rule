@@ -11,6 +11,7 @@
 # only the first pattern, so each shape is its own rule).
 # Catalogue D02-054; mestjs fixtures/catalogue/D02-054.
 id: KEUR-NODE-022
+maturity: 3
 title: Loose zod schema (passthrough, catchall, looseObject) parses the request body
 category: security
 severity: warning

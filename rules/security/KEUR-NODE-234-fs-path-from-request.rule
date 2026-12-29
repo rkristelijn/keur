@@ -7,6 +7,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-002; mestjs fixtures/catalogue/D02-002.
 id: KEUR-NODE-234
+maturity: 3
 title: fs call with the file path taken straight from the request
 category: security
 severity: warning

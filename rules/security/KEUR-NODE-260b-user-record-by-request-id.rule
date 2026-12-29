@@ -6,6 +6,7 @@
 # see), ids copied to a variable first. Admin routes are accepted false positives.
 # Catalogue D04-046; mestjs fixtures/catalogue/D04-046.
 id: KEUR-NODE-260b
+maturity: 3
 title: User record loaded by an id from the request
 category: security
 severity: warning

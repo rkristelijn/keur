@@ -5,6 +5,7 @@
 # Catalogue D03-069; mestjs fixtures/catalogue/D03-069.
 # Real repos (122): 2 hits, both JSON.stringify(url) inside a redirect script; true to the shape (a URL holding </script> still breaks out).
 id: KEUR-NODE-026
+maturity: 3
 title: JSON.stringify output put into an inline script without escaping
 category: security
 severity: warning

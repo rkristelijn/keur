@@ -8,6 +8,7 @@
 # several variables (data flow). Catalogue D01-066; mestjs fixtures/catalogue/D01-066.
 # Real repos (122, d01-injection-a scan): no hits in 122 repos (fixtures only).
 id: KEUR-NODE-205
+maturity: 3
 title: Request value used as the vm or vm2 sandbox or context
 category: security
 severity: warning

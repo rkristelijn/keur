@@ -3,6 +3,7 @@
 # 'none' accepted, a token with alg none and no signature passes jwt.verify.
 # Catalogue D06-084; mestjs fixtures/catalogue/D06-084.
 id: EX-SEC-032
+maturity: 3
 title: JWT algorithms list over several lines accepts none
 category: security
 severity: critical

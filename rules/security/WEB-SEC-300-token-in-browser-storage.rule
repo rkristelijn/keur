@@ -9,6 +9,7 @@
 # Real repositories (122): 3 hits, all localStorage.setItem('token', data.jwt) in one portal app (3 copies), true. WEB-SEC-020 flags a harmless token_help_seen key that this rule leaves alone.
 # Catalogue D06-102; mestjs fixtures/catalogue/D06-102.
 id: WEB-SEC-300
+maturity: 3
 title: Access, refresh or id token stored in localStorage or sessionStorage
 category: security
 severity: warning

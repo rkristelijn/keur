@@ -9,6 +9,7 @@
 # Catalogue D02-058; mestjs fixtures/catalogue/D02-058. Nearest existing check: semgrep
 # excessive-data-exposure, which needs taint.
 id: KEUR-NODE-238b
+maturity: 3
 title: Whole user record returned from a handler
 category: security
 severity: warning

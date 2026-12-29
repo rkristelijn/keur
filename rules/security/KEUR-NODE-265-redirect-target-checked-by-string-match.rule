@@ -9,6 +9,7 @@
 # Accepted false negative: parsing with new URL and then comparing .hostname with includes.
 # Catalogue D04-038; mestjs fixtures/catalogue/D04-038.
 id: KEUR-NODE-265
+maturity: 3
 title: Redirect target validated with startsWith, includes, indexOf or endsWith
 category: security
 severity: warning

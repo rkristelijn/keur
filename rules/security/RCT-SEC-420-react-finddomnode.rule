@@ -6,6 +6,7 @@
 # Catalogue D12-036; mestjs fixtures/catalogue/D12-036.
 # Real repos (122): 13 hits in metabase, all real findDOMNode calls, 0 false positives.
 id: RCT-SEC-420
+maturity: 3
 title: findDOMNode used (removed in React 19)
 category: security
 severity: warning

@@ -3,6 +3,7 @@
 # are not checked. EX-SEC-030b covers multer() with no options at all.
 # Catalogue D10-008; mestjs fixtures/catalogue/D10-008.
 id: EX-SEC-030
+maturity: 3
 title: multer upload middleware without limits
 category: security
 severity: warning

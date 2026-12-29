@@ -7,6 +7,7 @@
 # Catalogue D10-020; mestjs fixtures/catalogue/D10-020.
 # Real repos (122): 3 hits, new Ajv({ allErrors: true }) in two schema validators of one service family; true positives of the shape.
 id: KEUR-NODE-384
+maturity: 3
 title: Ajv allErrors true
 category: security
 severity: warning

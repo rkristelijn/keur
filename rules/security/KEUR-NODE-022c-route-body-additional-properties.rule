@@ -2,6 +2,7 @@
 # OpenAPI-driven validators accept every extra property. Matched under a body: key within a
 # 12-line window. Catalogue D02-054; mestjs fixtures/catalogue/D02-054.
 id: KEUR-NODE-022c
+maturity: 3
 title: Request body JSON schema allows additional properties
 category: security
 severity: warning

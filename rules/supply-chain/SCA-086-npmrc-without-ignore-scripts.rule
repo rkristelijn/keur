@@ -5,6 +5,7 @@
 # Packages that need a build script are allowlisted separately (@lavamoat/allow-scripts, pnpm
 # onlyBuiltDependencies). Catalogue D11-053; mestjs fixtures/catalogue/D11-053.
 id: SCA-086
+maturity: 3
 title: .npmrc does not set ignore-scripts=true
 category: supply-chain
 severity: warning

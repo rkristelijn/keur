@@ -4,6 +4,7 @@
 # inside the dependency objects. Catalogue D12-023; mestjs fixtures/catalogue/D12-023.
 # Real repos (122): 3 hits, all real file:/link: dependencies (monorepo style), 0 false positives.
 id: SCA-422b
+maturity: 3
 title: package.json dependency from a file: or link: path
 category: supply-chain
 severity: info

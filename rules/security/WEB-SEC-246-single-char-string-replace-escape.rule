@@ -5,6 +5,7 @@
 # bundles. The backslash-escape shape is WEB-SEC-246b (advisory).
 # Catalogue D03-088; mestjs fixtures/catalogue/D03-088. Real repos: see report.
 id: WEB-SEC-246
+maturity: 3
 title: Escaping with a single-character string replace (first match only)
 category: security
 severity: warning

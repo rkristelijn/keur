@@ -4,6 +4,7 @@
 # (third argument present), exp set in a payload built elsewhere.
 # Catalogue D06-066; mestjs fixtures/catalogue/D06-066.
 id: EX-SEC-034
+maturity: 3
 title: JWT signed without an expiry
 category: security
 severity: warning

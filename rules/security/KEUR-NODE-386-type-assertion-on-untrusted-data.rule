@@ -8,6 +8,7 @@
 # Catalogue D10-086; mestjs fixtures/catalogue/D10-086.
 # Real repos (122): 187 hits at first, 167 after excluding as unknown and as const; read as true positives of the shape (JSON.parse, res.json and req.body asserted without validation).
 id: KEUR-NODE-386
+maturity: 4
 title: Type assertion on JSON.parse result, response body or request data
 category: security
 severity: info

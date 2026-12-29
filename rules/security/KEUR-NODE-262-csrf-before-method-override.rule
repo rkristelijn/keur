@@ -5,6 +5,7 @@
 # Not matched: the two registered in different files (needs data flow).
 # Catalogue D04-023; mestjs fixtures/catalogue/D04-023.
 id: KEUR-NODE-262
+maturity: 3
 title: csrf middleware registered before methodOverride
 category: security
 severity: warning

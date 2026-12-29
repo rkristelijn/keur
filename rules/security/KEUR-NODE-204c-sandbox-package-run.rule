@@ -7,6 +7,7 @@
 # types). Catalogue D01-067; mestjs fixtures/catalogue/D01-067.
 # Real repos (122, d01-injection-a scan): no hits in 122 repos after a fix: the first version flagged 14 sandbox.run( calls of an unrelated runner (cohero-factory), so the receiver name sandbox and a looser file gate were dropped.
 id: KEUR-NODE-204c
+maturity: 3
 title: sandbox package run with a non-literal code string
 category: security
 severity: warning

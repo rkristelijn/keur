@@ -7,6 +7,7 @@
 # semgrep or CodeQL taint), and a handler with a non-HTML type set elsewhere.
 # Catalogue D03-037; mestjs fixtures/catalogue/D03-037. Real repos: see report.
 id: WEB-SEC-249
+maturity: 3
 title: Request data written to the response without escaping
 category: security
 severity: warning

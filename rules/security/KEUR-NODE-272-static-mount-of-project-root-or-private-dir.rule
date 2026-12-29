@@ -8,6 +8,7 @@
 # false positives.
 # Catalogue D04-081; mestjs fixtures/catalogue/D04-081.
 id: KEUR-NODE-272
+maturity: 3
 title: express.static serves the project root or a private directory
 category: security
 severity: warning

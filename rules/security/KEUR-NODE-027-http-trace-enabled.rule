@@ -4,6 +4,7 @@
 # (WEB-SEC-280 covers those), Allow headers with only the methods the route serves.
 # Catalogue D05-066; mestjs fixtures/catalogue/D05-066.
 id: KEUR-NODE-027
+maturity: 3
 title: HTTP TRACE method enabled or advertised
 category: security
 severity: warning

@@ -5,6 +5,7 @@
 # Catalogue D07-012; mestjs fixtures/catalogue/D07-012.
 # Real repos: 122 repositories scanned, 0 hits.
 id: KEUR-NODE-325
+maturity: 3
 title: pbkdf2 with too few iterations or SHA-1
 category: security
 severity: warning

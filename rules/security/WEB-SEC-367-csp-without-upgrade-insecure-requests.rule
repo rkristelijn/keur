@@ -9,6 +9,7 @@
 # Catalogue D09-025; mestjs fixtures/catalogue/D09-025.
 # Real-repo result: see WEB-SEC-367 in the batch report (out/d09-headers-runtime.tsv).
 id: WEB-SEC-367
+maturity: 3
 title: CSP without upgrade-insecure-requests
 category: security
 severity: info

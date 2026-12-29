@@ -4,6 +4,7 @@
 # explicit new MemoryStore(). cookie-session (signed client-side sessions) has no store and is
 # not matched. Catalogue D06-067; mestjs fixtures/catalogue/D06-067.
 id: KEUR-SESS-006
+maturity: 3
 title: express-session without a store (in-memory MemoryStore)
 category: security
 severity: warning

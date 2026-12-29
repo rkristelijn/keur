@@ -1,6 +1,7 @@
 # multer() with no options: memory storage and no limits (CWE-770). See EX-SEC-030.
 # Catalogue D10-008; mestjs fixtures/catalogue/D10-008.
 id: EX-SEC-030b
+maturity: 3
 title: multer() called without options (no limits, memory storage)
 category: security
 severity: warning

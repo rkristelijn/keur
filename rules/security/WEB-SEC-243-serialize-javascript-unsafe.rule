@@ -6,6 +6,7 @@
 # not matched.
 # Catalogue D03-068; mestjs fixtures/catalogue/D03-068. Real repos: see report.
 id: WEB-SEC-243
+maturity: 3
 title: serialize-javascript called with unsafe true
 category: security
 severity: warning

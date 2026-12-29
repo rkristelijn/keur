@@ -7,6 +7,7 @@
 # (accepted false positive). Hence advisory-level confidence.
 # Catalogue D08-054; mestjs fixtures/catalogue/D08-054. Related: KEUR-NODE-238b (user records).
 id: KEUR-NEST-352
+maturity: 3
 title: Nest controller returns a repository result without a DTO
 category: security
 severity: warning

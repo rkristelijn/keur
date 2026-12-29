@@ -9,6 +9,7 @@
 # Catalogue D08-086; mestjs fixtures/catalogue/D08-086.
 # Real-repo result: see the report out/d08-data-errors.tsv.
 id: KEUR-NODE-340
+maturity: 3
 title: Public Cache-Control on a per-user response
 category: security
 severity: warning

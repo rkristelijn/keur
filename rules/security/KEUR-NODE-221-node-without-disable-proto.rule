@@ -7,6 +7,7 @@
 # Real repos (122): 5 hits, all node started without the flag (policy, advisory).
 # Catalogue D02-035; mestjs fixtures/catalogue/D02-035.
 id: KEUR-NODE-221
+maturity: 3
 title: Node started from package.json without --disable-proto
 category: security
 severity: info

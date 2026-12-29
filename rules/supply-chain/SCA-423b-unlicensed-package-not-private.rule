@@ -3,6 +3,7 @@
 # the block (opening brace in column 0). Catalogue D12-075; mestjs fixtures/catalogue/D12-075.
 # Real repos (122): 8 hits, all UNLICENSED without private, 0 false positives.
 id: SCA-423b
+maturity: 3
 title: UNLICENSED package.json without private true
 category: supply-chain
 severity: info

@@ -4,6 +4,7 @@
 # are matched as whole words, so emailVerified or hashAlgorithm do not match.
 # Catalogue D08-073; mestjs fixtures/catalogue/D08-073.
 id: KEUR-NODE-021
+maturity: 3
 title: Password, hash or personal data in a JWT payload
 category: security
 severity: warning

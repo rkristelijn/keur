@@ -8,6 +8,7 @@
 # Catalogue D10-049; mestjs fixtures/catalogue/D10-049.
 # Real repos (122): 5 hits at first, 1 after fixes (stat used as a type check and an ipc handler window were false positives, now excluded); the remaining hit is a true access-then-readFile.
 id: KEUR-NODE-380
+maturity: 3
 title: TOCTOU - fs.access or stat check followed by open, read or unlink
 category: security
 severity: warning

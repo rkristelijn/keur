@@ -1,6 +1,7 @@
 # express-session MemoryStore chosen explicitly (CWE-613). See KEUR-SESS-006.
 # Catalogue D06-067; mestjs fixtures/catalogue/D06-067.
 id: KEUR-SESS-006b
+maturity: 3
 title: express-session MemoryStore used as the session store
 category: security
 severity: warning

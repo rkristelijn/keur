@@ -2,6 +2,7 @@
 # Matched when, within a 15-line window, Joi.object(...).unknown(true) is followed by a validate
 # of req.body / request.body. Catalogue D02-054; mestjs fixtures/catalogue/D02-054.
 id: KEUR-NODE-022b
+maturity: 3
 title: Joi schema with unknown(true) validates the request body
 category: security
 severity: warning

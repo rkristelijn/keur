@@ -9,6 +9,7 @@
 # false positives, so the rule is advisory.
 # Catalogue D04-115; mestjs fixtures/catalogue/D04-115.
 id: KEUR-NEXT-273
+maturity: 3
 title: Exported server action without an authorization call
 category: security
 severity: info

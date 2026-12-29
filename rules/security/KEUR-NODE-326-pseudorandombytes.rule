@@ -5,6 +5,7 @@
 # Catalogue D07-018; mestjs fixtures/catalogue/D07-018.
 # Real repos: 122 repositories scanned, 0 hits.
 id: KEUR-NODE-326
+maturity: 3
 title: crypto.pseudoRandomBytes used
 category: security
 severity: warning

@@ -11,6 +11,7 @@
 # Real repositories (122): 0 hits, precision on real code is unmeasured.
 # Catalogue D06-032; mestjs fixtures/catalogue/D06-032.
 id: KEUR-NODE-304
+maturity: 3
 title: OTP window above 1, OTP expiry over 10 minutes or plain backup codes
 category: security
 severity: warning

@@ -8,6 +8,7 @@
 # Real repositories (122): 0 hits, precision on real code is unmeasured.
 # Catalogue D06-103; mestjs fixtures/catalogue/D06-103.
 id: KEUR-NODE-306
+maturity: 3
 title: jose JWT.sign signs a bare variable or parameter as the payload
 category: security
 severity: warning

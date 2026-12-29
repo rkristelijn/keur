@@ -7,6 +7,7 @@
 # Catalogue D10-090; mestjs fixtures/catalogue/D10-090.
 # Real repos (122): 35 hits on tsconfig.json files with compilerOptions and no strict, noImplicitAny, strictNullChecks or extends; read as true positives of the shape (cypress and e2e configs excluded after review).
 id: KEUR-CFG-381
+maturity: 3
 title: tsconfig without strict and without extends
 category: security
 severity: warning

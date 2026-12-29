@@ -7,6 +7,7 @@
 # pkg@1.2.3 is fine. Catalogue D11-062; mestjs fixtures/catalogue/D11-062.
 # Real-repo result: 5 hits, all true: npx -y prisma generate in a script and 4 unpinned npx -y MCP servers in .kiro/settings/mcp.json.
 id: SCA-404
+maturity: 3
 title: npx -y or --yes runs an unpinned registry package
 category: supply-chain
 severity: warning

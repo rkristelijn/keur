@@ -9,6 +9,7 @@
 # Real repos (122): 116 hits in 2 repos, mostly ES5 shims (Array.prototype.map = ...) and a Set.prototype helper set; all are the flaw as defined, low exploitability.
 # Catalogue D02-034; mestjs fixtures/catalogue/D02-034.
 id: KEUR-NODE-220
+maturity: 3
 title: Built-in prototype extended by application code
 category: security
 severity: warning

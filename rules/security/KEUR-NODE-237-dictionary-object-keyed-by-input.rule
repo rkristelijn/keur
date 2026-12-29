@@ -13,6 +13,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-031; mestjs fixtures/catalogue/D02-031. Inline obj[req.query.k] = v is KEUR-NODE-013.
 id: KEUR-NODE-237
+maturity: 3
 title: Dictionary object keyed by request data, or hasOwnProperty called with request data
 category: security
 severity: warning

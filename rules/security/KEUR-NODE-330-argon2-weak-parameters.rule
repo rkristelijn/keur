@@ -4,6 +4,7 @@
 # Catalogue D07-008; mestjs fixtures/catalogue/D07-008.
 # Real repos: 122 repositories scanned, 0 hits.
 id: KEUR-NODE-330
+maturity: 3
 title: argon2 with argon2i/argon2d type or low memory or time cost
 category: security
 severity: warning

@@ -10,6 +10,7 @@
 # Real repositories (122): 0 hits, precision on real code is unmeasured.
 # Catalogue D06-068; mestjs fixtures/catalogue/D06-068.
 id: KEUR-SESS-305
+maturity: 3
 title: Session id read from the URL or request body
 category: security
 severity: warning

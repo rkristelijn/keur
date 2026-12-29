@@ -10,6 +10,7 @@
 # Catalogue D01-061; mestjs fixtures/catalogue/D01-061.
 # Real repos (122, d01-injection-a scan): no hits in 122 repos (fixtures only).
 id: KEUR-NODE-206
+maturity: 3
 title: Method or handler looked up by a request value and called
 category: security
 severity: warning

@@ -4,6 +4,7 @@
 # in JS strings are an accepted false negative.
 # Catalogue D03-047; mestjs fixtures/catalogue/D03-047. Real repos: see report.
 id: WEB-SEC-241
+maturity: 4
 title: Handlebars or Mustache prints an unescaped variable
 category: security
 severity: info

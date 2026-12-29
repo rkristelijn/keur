@@ -4,6 +4,7 @@
 # (cannot be seen on one line, so those are accepted false positives). Advisory only, see
 # KEUR-NODE-261. Catalogue D04-053; mestjs fixtures/catalogue/D04-053.
 id: KEUR-NODE-261b
+maturity: 3
 title: TypeORM entity with a sequential primary key
 category: security
 severity: info

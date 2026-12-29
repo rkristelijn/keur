@@ -7,6 +7,7 @@
 # Catalogue D12-023; mestjs fixtures/catalogue/D12-023.
 # Real repos (122): 11 hits in 8 package.json files, all real git or tarball dependencies (several with credentials in the URL), 0 false positives; repository.url and homepage shapes added as a safe fixture.
 id: SCA-422
+maturity: 3
 title: package.json dependency from a git URL, shorthand or tarball
 category: supply-chain
 severity: warning

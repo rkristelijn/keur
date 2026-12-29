@@ -5,6 +5,7 @@
 # are false positives, so the rule is advisory.
 # Catalogue D03-081; mestjs fixtures/catalogue/D03-081. Real repos: see report.
 id: WEB-SEC-245
+maturity: 3
 title: jQuery .html() setter with a non-literal value
 category: security
 severity: info

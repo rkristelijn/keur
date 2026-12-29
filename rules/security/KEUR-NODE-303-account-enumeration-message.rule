@@ -10,6 +10,7 @@
 # Real repositories (122): 0 hits after fixing one shape ('no user name or password' as an input error; anchored on the first window line; e2e paths excluded). Precision on real code is unmeasured.
 # Catalogue D06-017 and D06-016; mestjs fixtures/catalogue/D06-017 and D06-016.
 id: KEUR-NODE-303
+maturity: 3
 title: Login, reset or registration response reveals whether the account exists
 category: security
 severity: warning

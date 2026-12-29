@@ -8,6 +8,7 @@
 # Real repositories (122): 0 hits, precision on real code is unmeasured.
 # Catalogue D06-098; mestjs fixtures/catalogue/D06-098.
 id: KEUR-NODE-305
+maturity: 3
 title: express-jwt middleware without an isRevoked callback
 category: security
 severity: warning

@@ -6,6 +6,7 @@
 # Not matched: the flag held in a variable, the call split over lines. Same as eslint
 # security/detect-buffer-noassert. Catalogue D08-052; mestjs fixtures/catalogue/D08-052.
 id: KEUR-NODE-347
+maturity: 3
 title: Buffer read or write called with the noAssert flag
 category: security
 severity: warning

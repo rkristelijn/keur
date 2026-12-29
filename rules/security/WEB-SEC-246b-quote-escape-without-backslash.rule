@@ -5,6 +5,7 @@
 # WEB-SEC-246 for the first-match-only shape.
 # Catalogue D03-088; mestjs fixtures/catalogue/D03-088. Real repos: see report.
 id: WEB-SEC-246b
+maturity: 3
 title: Quote escaped with a backslash without escaping the backslash
 category: security
 severity: info

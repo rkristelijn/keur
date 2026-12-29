@@ -5,6 +5,7 @@
 # data flow), the body text fields.
 # Catalogue D02-067; mestjs fixtures/catalogue/D02-067.
 id: KEUR-NODE-024
+maturity: 3
 title: Mail header field taken straight from the request
 category: security
 severity: warning

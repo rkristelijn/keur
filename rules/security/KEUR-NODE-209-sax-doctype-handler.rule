@@ -6,6 +6,7 @@
 # event names. Catalogue D01-095; mestjs fixtures/catalogue/D01-095.
 # Real repos (122, d01-injection-a scan): 1 hit, a sax doctype listener in a sax fork example (advisory, correct to review).
 id: KEUR-NODE-209
+maturity: 3
 title: sax parser with a custom doctype handler
 category: security
 severity: info

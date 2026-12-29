@@ -5,6 +5,7 @@
 # Catalogue D07-020; mestjs fixtures/catalogue/D07-020.
 # Real repos: 122 repositories scanned, 0 hits.
 id: KEUR-NODE-332
+maturity: 3
 title: Session genid from Math.random, Date.now, uuid v1 or a counter
 category: security
 severity: warning

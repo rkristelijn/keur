@@ -7,6 +7,7 @@
 # Catalogue D09-016; mestjs fixtures/catalogue/D09-016.
 # Real-repo result: see KEUR-NODE-363b in the batch report (out/d09-headers-runtime.tsv).
 id: KEUR-NODE-363b
+maturity: 3
 title: Content-Security-Policy-Report-Only set without an enforced Content-Security-Policy
 category: security
 severity: info

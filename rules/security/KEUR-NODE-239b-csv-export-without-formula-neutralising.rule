@@ -9,6 +9,7 @@
 # Real repos (122): 2 hits (csv-parse file, jest config), both false positives; advisory.
 # Catalogue D02-106; mestjs fixtures/catalogue/D02-106.
 id: KEUR-NODE-239b
+maturity: 3
 title: csv-stringify export without neutralising formula cells
 category: security
 severity: info

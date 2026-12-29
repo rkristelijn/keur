@@ -9,6 +9,7 @@
 # Catalogue D05-026 and D05-028; mestjs fixtures/catalogue/D05-026 and D05-028.
 # Real repos (122): 0 hits, so precision is shown on fixtures only.
 id: KEUR-NODE-287
+maturity: 3
 title: Request data passed to wkhtmltopdf or wkhtmltoimage
 category: security
 severity: warning

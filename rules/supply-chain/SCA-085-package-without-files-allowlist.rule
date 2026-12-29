@@ -6,6 +6,7 @@
 # private also prevents an accidental publish.
 # Catalogue D11-114; mestjs fixtures/catalogue/D11-114.
 id: SCA-085
+maturity: 4
 title: Publishable package.json without a files allowlist or "private": true
 category: supply-chain
 severity: info

@@ -8,6 +8,7 @@
 # false positives, hence the low confidence.
 # Catalogue D04-046, D04-047; mestjs fixtures/catalogue/D04-046 and D04-047.
 id: KEUR-NODE-260
+maturity: 3
 title: Owner or tenant id in a query taken from the request
 category: security
 severity: warning

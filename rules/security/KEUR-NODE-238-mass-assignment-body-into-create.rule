@@ -10,6 +10,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-044; mestjs fixtures/catalogue/D02-044.
 id: KEUR-NODE-238
+maturity: 3
 title: Request body spread into create or save, or privileged field taken from the payload
 category: security
 severity: warning

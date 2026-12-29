@@ -8,6 +8,7 @@
 # Catalogue D10-017; mestjs fixtures/catalogue/D10-017.
 # Real repos (122): 0 hits.
 id: KEUR-NODE-385
+maturity: 3
 title: Loop bounded by the length of request data
 category: security
 severity: warning

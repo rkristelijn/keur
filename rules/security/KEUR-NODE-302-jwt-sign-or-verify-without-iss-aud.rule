@@ -9,6 +9,7 @@
 # Real repositories (122): 6 hits in 5 repositories, all verify or sign calls without audience or issuer (true by the catalogue definition). Two shapes fixed: Strapi services.jwt.verify and verify with an options variable. Measured on 6 hits, about 100 percent.
 # Catalogue D06-094, D06-110; mestjs fixtures/catalogue/D06-094 and D06-110.
 id: KEUR-NODE-302
+maturity: 3
 title: JWT verified without audience or signed without issuer and audience
 category: security
 severity: warning

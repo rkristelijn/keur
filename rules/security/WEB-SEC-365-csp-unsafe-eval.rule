@@ -7,6 +7,7 @@
 # Catalogue D09-019; mestjs fixtures/catalogue/D09-019.
 # Real-repo result: see WEB-SEC-365 in the batch report (out/d09-headers-runtime.tsv).
 id: WEB-SEC-365
+maturity: 3
 title: CSP script-src or default-src allows unsafe-eval
 category: security
 severity: warning

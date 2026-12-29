@@ -8,6 +8,7 @@
 # or a verified token. Unverified jwt.decode payloads need data flow (AI review or a taint rule).
 # Catalogue D04-070; mestjs fixtures/catalogue/D04-070.
 id: KEUR-NODE-270
+maturity: 3
 title: Role or admin flag from a client-controlled request value in an authorization test
 category: security
 severity: warning

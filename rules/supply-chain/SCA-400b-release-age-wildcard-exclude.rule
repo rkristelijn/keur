@@ -6,6 +6,7 @@
 # Catalogue D11-102; mestjs fixtures/catalogue/D11-102.
 # Real-repo result: 0 hits on the real repositories.
 id: SCA-400b
+maturity: 3
 title: Release age gate exclude list contains the wildcard *
 category: supply-chain
 severity: warning

@@ -8,6 +8,7 @@
 # Better detector for the data-flow part: CodeQL js/insecure-dependency.
 # Real-repo result: 2 hits (one git:// dependency in a vendored component), 0 false positives after excluding repository/url keys and localhost.
 id: SCA-402
+maturity: 3
 title: Install config fetches over plain http or with TLS verification off
 category: supply-chain
 severity: warning

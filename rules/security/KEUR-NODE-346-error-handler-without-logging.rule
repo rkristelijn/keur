@@ -8,6 +8,7 @@
 # setErrorHandler. The correlation id in the response (D08-009 second half) needs review.
 # Catalogue D08-009; mestjs fixtures/catalogue/D08-009.
 id: KEUR-NODE-346
+maturity: 3
 title: Error middleware answers 5xx without logging the error
 category: security
 severity: warning

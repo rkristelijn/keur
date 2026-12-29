@@ -8,6 +8,7 @@
 # Catalogue D10-064; mestjs fixtures/catalogue/D10-064.
 # Real repos (122): 0 hits.
 id: KEUR-NEST-380b
+maturity: 3
 title: Catch-all exception filter returns the exception message
 category: security
 severity: warning

@@ -6,6 +6,7 @@
 # Catalogue D05-064; mestjs fixtures/catalogue/D05-064.
 # Real repos (122): 0 hits, so precision is shown on fixtures only.
 id: KEUR-NODE-281
+maturity: 3
 title: process.env returned in a response
 category: security
 severity: warning

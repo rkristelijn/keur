@@ -8,6 +8,7 @@
 # Catalogue D05-063; mestjs fixtures/catalogue/D05-063.
 # Real repos (122): 0 hits, so precision is shown on fixtures only.
 id: KEUR-NODE-284
+maturity: 3
 title: Legacy or old-version route still mounted
 category: security
 severity: warning

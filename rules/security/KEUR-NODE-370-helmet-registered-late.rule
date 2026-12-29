@@ -9,6 +9,7 @@
 # KEUR-NODE-360.
 # Real-repo result: see KEUR-NODE-370 in the batch report (out/d09-headers-runtime.tsv).
 id: KEUR-NODE-370
+maturity: 3
 title: helmet registered after the routes or after listen
 category: security
 severity: warning

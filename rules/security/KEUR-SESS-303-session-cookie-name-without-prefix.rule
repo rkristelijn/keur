@@ -10,6 +10,7 @@
 # Real repositories (122): 5 hits in 3 distinct files, all true by the policy definition (no prefix). Advisory.
 # Catalogue D06-058; mestjs fixtures/catalogue/D06-058.
 id: KEUR-SESS-303
+maturity: 3
 title: Session cookie name has no __Host- or __Secure- prefix
 category: security
 severity: info

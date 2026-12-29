@@ -7,6 +7,7 @@
 # positive, hence advisory.
 # Catalogue D04-074; mestjs fixtures/catalogue/D04-074.
 id: KEUR-NEXT-271
+maturity: 3
 title: Authorization decision from searchParams or params
 category: security
 severity: info

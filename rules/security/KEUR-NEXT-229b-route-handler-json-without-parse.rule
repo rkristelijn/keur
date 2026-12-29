@@ -5,6 +5,7 @@
 # Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
 # Catalogue D02-092; mestjs fixtures/catalogue/D02-092. Server Actions are KEUR-NEXT-229.
 id: KEUR-NEXT-229b
+maturity: 3
 title: Route handler reads the request body without schema validation
 category: security
 severity: warning

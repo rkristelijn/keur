@@ -5,6 +5,7 @@
 # Catalogue D07-011; mestjs fixtures/catalogue/D07-011.
 # Real repos: 122 repositories scanned, 0 hits.
 id: KEUR-NODE-321
+maturity: 3
 title: bcrypt cost below 10 or literal salt
 category: security
 severity: warning

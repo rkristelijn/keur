@@ -9,6 +9,7 @@
 # Catalogue D05-003; mestjs fixtures/catalogue/D05-003.
 # Real repos (122): 0 hits, so precision is shown on fixtures only.
 id: KEUR-NODE-285
+maturity: 3
 title: GraphQL resolver argument used as the outgoing request URL
 category: security
 severity: warning

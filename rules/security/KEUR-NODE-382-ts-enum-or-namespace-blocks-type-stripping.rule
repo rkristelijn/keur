@@ -8,6 +8,7 @@
 # Catalogue D10-112; mestjs fixtures/catalogue/D10-112.
 # Real repos (122): 1362 hits, all real enum or namespace declarations; a policy finding, hence advisory.
 id: KEUR-NODE-382
+maturity: 4
 title: TypeScript enum or namespace (not erasable syntax)
 category: quality
 severity: info

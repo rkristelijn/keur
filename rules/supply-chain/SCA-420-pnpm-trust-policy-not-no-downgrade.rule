@@ -7,6 +7,7 @@
 # Catalogue D12-008; mestjs fixtures/catalogue/D12-008.
 # Real repos (122): 10 hits in 10 pnpm-workspace.yaml files, all without trustPolicy (policy-only, advisory).
 id: SCA-420
+maturity: 3
 title: pnpm-workspace.yaml does not set trustPolicy no-downgrade
 category: supply-chain
 severity: info

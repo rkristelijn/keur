@@ -4,6 +4,7 @@
 # passed in an object literal ({ escapeMarkup: false }) is an accepted false negative.
 # Catalogue D03-057; mestjs fixtures/catalogue/D03-057. Real repos: see report.
 id: WEB-SEC-240
+maturity: 3
 title: Template engine escapeMarkup assigned false
 category: security
 severity: warning

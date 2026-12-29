@@ -7,6 +7,7 @@
 # Catalogue D11-100, D11-101, D11-102; mestjs fixtures/catalogue/D11-100, D11-101, D11-102.
 # Real-repo result: 0 hits on the real repositories (no false positives; none had a weak gate).
 id: SCA-400
+maturity: 3
 title: Package release age gate is disabled or shorter than three days
 category: supply-chain
 severity: warning
