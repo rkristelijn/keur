@@ -51,9 +51,53 @@ runs:
         # Put the install dir on PATH for subsequent steps.
         echo "$KEUR_BIN_DIR" >> "$GITHUB_PATH"
 
+    # The linux release binary links libre2 dynamically. Install it when the runner lacks it
+    # (GitHub ubuntu-24.04: package libre2-10), instead of failing with "libre2.so.10: cannot open".
+    - name: Runtime libraries (Linux)
+      if: runner.os == 'Linux'
+      shell: sh
+      run: |
+        set -eu
+        if ! "${{ github.action_path }}/.keur-bin/keur" --version >/dev/null 2>&1; then
+          if command -v apt-get >/dev/null 2>&1; then
+            SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO=sudo
+            $SUDO apt-get update -qq && $SUDO apt-get install -y -qq libre2-10
+          fi
+          "${{ github.action_path }}/.keur-bin/keur" --version >/dev/null
+        fi
+
+    # The release binary ships no rules; it reads rules/ and defaults/ from KEUR_HOME. Fetch them
+    # from the same release tag as the binary, unless the caller already set KEUR_HOME.
+    - name: Rules for this release
+      shell: sh
+      env:
+        KEUR_VERSION: ${{ inputs.version }}
+        RULES_DIR: ${{ github.action_path }}/.keur-home
+      run: |
+        set -eu
+        if [ -n "${KEUR_HOME:-}" ]; then echo "keur: using KEUR_HOME=$KEUR_HOME"; exit 0; fi
+        tag=$KEUR_VERSION
+        if [ "$tag" = latest ]; then
+          tag=$(curl -fsSL https://api.github.com/repos/rkristelijn/keur/releases/latest \
+            | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)
+        fi
+        [ -n "$tag" ] || { echo "keur: could not resolve the release tag" >&2; exit 1; }
+        mkdir -p "$RULES_DIR"
+        curl -fsSL "https://github.com/rkristelijn/keur/archive/refs/tags/$tag.tar.gz" \
+          | tar xz -C "$RULES_DIR" --strip-components=1 "keur-${tag#v}/rules" "keur-${tag#v}/defaults"
+        echo "KEUR_HOME=$RULES_DIR" >> "$GITHUB_ENV"
+        echo "keur: rules of $tag in $RULES_DIR"
+
     - name: Run keur
       shell: sh
       working-directory: ${{ inputs.working-directory }}
       run: |
         set -eu
-        keur ${{ inputs.args }}
+        # keur exits 0 with "no rules found" when it has no rules; a gate that checked nothing
+        # must not pass, so that message fails the step.
+        err=$(mktemp)
+        rc=0
+        keur ${{ inputs.args }} 2> "$err" || rc=$?
+        cat "$err" >&2
+        if grep -q 'no rules found' "$err"; then echo "keur: no rules loaded, failing" >&2; exit 1; fi
+        exit "$rc"

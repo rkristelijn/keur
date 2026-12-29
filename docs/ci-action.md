@@ -27,7 +27,11 @@ The binary is **checksum-verified before it is trusted** by `install.sh`
   downloads `keur-<os>-<arch>` + `SHA256SUMS` anonymously at run time).
 
 No compiler or language runtime is needed — the wrapper fetches a prebuilt
-binary.
+binary. The Action also takes care of two things the binary needs: the rules
+(`rules/` and `defaults/` of the same release tag, exported as `KEUR_HOME`
+unless you set it yourself) and, on Linux runners, the `libre2-10` runtime
+library. If keur still loads no rules, the step fails instead of passing an
+empty scan.
 
 ## GitHub Actions
 
@@ -43,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: rkristelijn/keur@v1          # pin a tag in CI for reproducibility
+      - uses: rkristelijn/keur@v0.2.0          # pin a tag in CI for reproducibility
 ```
 
 With no inputs it runs `keur check` (the default). Exit 1 (BLOCK) fails the job.
@@ -64,7 +68,7 @@ list lives in [`action.yml`](../action.yml). Today:
 Pin a version and run the stricter pre-push tier:
 
 ```yaml
-      - uses: rkristelijn/keur@v1
+      - uses: rkristelijn/keur@v0.2.0
         with:
           version: v0.2.0
           args: check --tier pre-push
@@ -73,7 +77,7 @@ Pin a version and run the stricter pre-push tier:
 Advisory, non-blocking scan of a subtree (scan never blocks — exit 0):
 
 ```yaml
-      - uses: rkristelijn/keur@v1
+      - uses: rkristelijn/keur@v0.2.0
         with:
           args: scan src/
 ```
@@ -81,7 +85,7 @@ Advisory, non-blocking scan of a subtree (scan never blocks — exit 0):
 Point at a subdirectory (monorepo package):
 
 ```yaml
-      - uses: rkristelijn/keur@v1
+      - uses: rkristelijn/keur@v0.2.0
         with:
           working-directory: packages/api
 ```
@@ -140,7 +144,7 @@ installed → explicit `--config`). To use a repo-local config in CI, pass it
 through `args`:
 
 ```yaml
-      - uses: rkristelijn/keur@v1
+      - uses: rkristelijn/keur@v0.2.0
         with:
           args: check --config keur.toml
 ```
