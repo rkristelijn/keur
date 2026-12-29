@@ -21,6 +21,8 @@ on:
       - '!docs/demo/**'
       - 'LICENSE'
       - '.gitignore'
+  # Manual run: everything, including the packaging jobs (same as a push to main).
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -30,6 +32,35 @@ permissions:
   contents: read
 
 jobs:
+  # ────────────────────────────────────────────────────────────────────────
+  # Which parts of the repo a PR touches. The packaging jobs (dist-smoke,
+  # npm-dryrun, brew-audit on macOS, deb-lint) are slow and only test the
+  # release channels, so on a PR they run only when packaging files change.
+  # On a push to main and on a manual run they always run.
+  # ────────────────────────────────────────────────────────────────────────
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      packaging: ${{ steps.diff.outputs.packaging }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != pull_request ]; then echo "packaging=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --name-only "$BASE...HEAD" \
+              | grep -qE '^(packaging/|Formula/|install\.sh$|action\.yml$|scripts/(build-deb|formula|build-static-deps)\.sh$|\.github/workflows/(ci|release)\.yml$)'; then
+            echo "packaging=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "packaging=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # ────────────────────────────────────────────────────────────────────────
   # Build keur on Linux, macOS and Windows, then run a post-compile e2e smoke
   # test of the essential subcommands. keur's core is the RE2 rule engine, so
@@ -266,7 +297,8 @@ jobs:
   # Runs on Linux only.
   # ────────────────────────────────────────────────────────────────────────
   dist-smoke:
-    needs: build
+    needs: [build, changes]
+    if: needs.changes.outputs.packaging == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -328,6 +360,8 @@ jobs:
 
   # npm — prove the exact publish payload without publishing (strict).
   npm-dryrun:
+    needs: changes
+    if: needs.changes.outputs.packaging == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -357,6 +391,8 @@ jobs:
 
   # brew — Homebrew's own audit/style on the generated formula (advisory).
   brew-audit:
+    needs: changes
+    if: needs.changes.outputs.packaging == 'true'
     runs-on: macos-15
     timeout-minutes: 10
     continue-on-error: true   # advisory until the output is triaged (ADR-069)
@@ -373,7 +409,8 @@ jobs:
 
   # apt — lintian on the built .deb for Debian packaging policy (advisory).
   deb-lint:
-    needs: build
+    needs: [build, changes]
+    if: needs.changes.outputs.packaging == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     continue-on-error: true   # advisory until the output is triaged (ADR-069)
