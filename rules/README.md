@@ -23,7 +23,7 @@ src/rules/        <- the rule ENGINE (C++: rule_engine.cpp, reads .rule files)
   rules target (`zshrc`, `gitconfig`, `install.sh`, ...). Other repos stay silent, with one
   documented exception: DOT-001 also reads every `.zsh` file and DOT-002 every `.zsh` and
   `.bash` file, because shell config is often split into fragments such as `aliases.zsh`.
-  Comment text (a `#` at line start or after a space, before the match) never counts.
+  Comment text never counts: a finding needs no `#` before it on the line.
 - `keur-internal/` keur's own architecture controls that keep the codebase
   honest:
   - `KEUR-ARCH-001..004` — I/O only in adapters, namespace matches directory.
