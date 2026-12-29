@@ -15,6 +15,6 @@ target:
 patterns:
   # Only operations that write a hook (copy, link, move, install, tee, chmod, or a redirect), not
   # every mention of the path: `test -d .git/hooks/` only inspects it.
-  - regex: ^(?:[^#"']|"[^"]*"|'[^']*')*(?:"[^"]*|'[^']*)?(?:\b(?:cp|ln|mv|install|tee|chmod)\b[^|;&#]*\.git/hooks/|>>?\s*["']?[^\s"'|;&]*\.git/hooks/)
+  - regex: ^(?:[^#"'\\]|\\.|"(?:[^"\\]|\\.)*"|'[^']*'|[^\s;&|()#"'\\]#)*(?:"(?:[^"\\]|\\.)*|'[^']*)?(?:\b(?:cp|ln|mv|install|tee|chmod)\b[^|;&#]*\.git/hooks/|>>?\s*["']?[^\s"'|;&]*\.git/hooks/)
     message: "Hook installed into .git/hooks. When core.hooksPath is set (for example by keur), git ignores this directory and the hook never runs."
 fix: Own hooks in one place. Use keur hook --global, or keur hook --augment to chain into the repo's existing hook manager. Report the active owner instead of writing .git/hooks.

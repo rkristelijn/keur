@@ -53,6 +53,8 @@ expect fire   DOT-001 "comment after the path"     zshrc     'export PATH="/home
 expect silent DOT-001 "comment right after ;"      zshrc     'echo ok;# export PATH="/home/alice/bin"'
 expect fire   DOT-001 "home path also in comment"  zshrc     'export PATH="/home/alice/bin" # previously /home/bob/bin'
 expect fire   DOT-001 "# inside quotes is text"    zshrc     'echo "#1" && cd /home/alice/work'
+expect silent DOT-001 "escaped quote then comment" zshrc     'echo "a\"b"; # /home/bob/bin'
+expect fire   DOT-001 "# inside a word is text"    zshrc     'echo tag#1; export PATH="/home/alice/bin"'
 
 # DOT-002: literal secret exported from an rc file.
 expect fire   DOT-002 "literal token"              zshrc     'export GITHUB_TOKEN=abcd1234efgh5678'
