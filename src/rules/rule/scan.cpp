@@ -249,6 +249,37 @@ bool refuted_in_project(const Rule& r, const RE2& re,
   return false;
 }
 
+// One piece of counter-evidence for a rule: its own refute, or a named filter's
+// (a generic rule referenced by refute_ref). `view` is the rule that owns the
+// regex: its target and skip flags decide which files and which text count.
+struct RefuteSpec {
+  std::string source;   // rule id or filter id, reported as suppressed_by
+  const Rule* view;
+  std::string regex;
+  bool project;
+};
+
+std::vector<RefuteSpec> refute_specs(const Rule& r,
+                                     const std::unordered_map<std::string, const Rule*>& filters) {
+  std::vector<RefuteSpec> out;
+  if (!r.refute.empty()) out.push_back({r.id, &r, r.refute, r.refute_scope == "project"});
+  for (auto& id : r.refute_refs) {
+    auto it = filters.find(id);
+    if (it == filters.end() || it->second->refute.empty()) {
+      static std::unordered_set<std::string> warned;
+      if (warned.insert(r.id + "/" + id).second)
+        std::cerr << "keur: rule " << r.id << " refers to unknown filter '" << id
+                  << "' (refute_ref needs a generic rule with refute:); ignored\n";
+      continue;
+    }
+    const Rule& f = *it->second;
+    out.push_back({f.id, &f, f.refute, f.refute_scope == "project"});
+  }
+  return out;
+}
+
+bool g_keep_suppressed = false;  // ADR-081: rules_set_keep_suppressed
+
 std::vector<RuleFinding> scan_impl(const std::vector<Rule>& rules,
                                    const std::vector<std::pair<std::string, std::string>>& files,
                                    const Facts& facts,
@@ -281,21 +312,34 @@ std::vector<RuleFinding> scan_impl(const std::vector<Rule>& rules,
   }
 
   // ADR-081 project-scope refute: a rule whose counter-evidence exists anywhere in
-  // the targeted fileset does not run at all. File scope is checked per file below.
+  // the targeted fileset does not run at all (or, when suppressed findings are kept,
+  // runs and has its findings marked). File scope is checked per file below.
+  std::unordered_map<std::string, const Rule*> filters;   // generic rules by id (refute_ref)
+  for (auto& r : rules) if (r.generic) filters[r.id] = &r;
+  std::unordered_map<const Rule*, std::vector<RefuteSpec>> specs_of;
+  std::unordered_map<const Rule*, std::string> project_suppressed;
   {
     RE2::Options ropt;
     ropt.set_log_errors(false);
     std::vector<const Rule*> kept;
     for (auto* rp : active) {
       const Rule& r = *rp;
-      if (!r.refute.empty() && r.refute_scope == "project") {
-        RE2 re(r.refute, ropt);
-        if (!re.ok()) std::cerr << "keur: invalid refute in rule " << r.id << ": " << re.error() << "\n";
-        else if (refuted_in_project(r, re, flfiles)) continue;
-      } else if (!r.refute_scope.empty() && r.refute_scope != "file" && r.refute_scope != "project") {
+      if (!r.refute_scope.empty() && r.refute_scope != "file" && r.refute_scope != "project")
         std::cerr << "keur: unknown refute_scope '" << r.refute_scope << "' in rule " << r.id
                   << " (use file or project; treated as file)\n";
+      auto specs = refute_specs(r, filters);
+      std::string by;
+      for (auto& s : specs) {
+        if (!s.project) continue;
+        RE2 re(s.regex, ropt);
+        if (!re.ok()) { std::cerr << "keur: invalid refute in rule " << s.source << ": " << re.error() << "\n"; continue; }
+        if (refuted_in_project(*s.view, re, flfiles)) { by = s.source; break; }
       }
+      if (!by.empty()) {
+        if (!g_keep_suppressed) continue;   // dropped before it is compiled or run
+        project_suppressed[rp] = by;
+      }
+      if (!specs.empty()) specs_of[rp] = std::move(specs);
       kept.push_back(rp);
     }
     active.swap(kept);
@@ -355,11 +399,15 @@ std::vector<RuleFinding> scan_impl(const std::vector<Rule>& rules,
       if (bt->ok()) c.block_trigger = std::move(bt);
       else std::cerr << "keur: invalid block_trigger in rule " << r.id << ": " << bt->error() << "\n";
     }
-    // ADR-081 file-scope refute (project scope was settled before compiling).
-    if (!r.refute.empty() && r.refute_scope != "project") {
-      auto rf = std::make_unique<RE2>(r.refute, opt);
-      if (rf->ok()) c.refute = std::move(rf);
-      else std::cerr << "keur: invalid refute in rule " << r.id << ": " << rf->error() << "\n";
+    // ADR-081 file-scope refutes, own and from named filters (project scope was
+    // settled before compiling).
+    if (auto it = specs_of.find(&r); it != specs_of.end()) {
+      for (auto& s : it->second) {
+        if (s.project) continue;
+        auto rf = std::make_unique<RE2>(s.regex, opt);
+        if (rf->ok()) c.file_refutes.push_back({s.source, s.view, std::move(rf)});
+        else std::cerr << "keur: invalid refute in rule " << s.source << ": " << rf->error() << "\n";
+      }
     }
     to_compiled[&r] = compiled.size();
     compiled.push_back(std::move(c));
@@ -481,23 +529,29 @@ std::vector<RuleFinding> scan_impl(const std::vector<Rule>& rules,
       }
     }
 
-    // ADR-081 file-scope refute: drop this file's findings of a rule whose
-    // counter-evidence is in the same file, matched on the rule's own view.
+    // ADR-081: refuted findings of this file. Project-scope suppression was settled
+    // up front; file scope is checked here on each refute's own view of the text.
+    // Dropped by default, or kept and marked with the source when keep-suppressed.
     if (findings.size() > before) {
-      std::unordered_set<std::string> refuted;
+      std::unordered_map<std::string, std::string> suppressed;   // rule id -> source
       for (auto* r : filtered) {
+        if (auto pit = project_suppressed.find(r); pit != project_suppressed.end()) {
+          suppressed[r->id] = pit->second;
+          continue;
+        }
         auto& c = compiled[to_compiled[r]];
-        if (!c.refute) continue;
-        const std::string& view =
-            (r->skip_strings && !comments_strings_content.empty())   ? comments_strings_content
-            : (r->skip_comments && !comments_only_content.empty())   ? comments_only_content
-                                                                     : content;
-        if (RE2::PartialMatch(view, *c.refute)) refuted.insert(r->id);
+        for (auto& fr : c.file_refutes)
+          if (RE2::PartialMatch(rule_view(*fr.view, rel, content), *fr.re)) { suppressed[r->id] = fr.source; break; }
       }
-      if (!refuted.empty()) {
+      if (!suppressed.empty()) {
         std::vector<RuleFinding> kept;
-        for (size_t i = before; i < findings.size(); i++)
-          if (!refuted.count(findings[i].rule_id)) kept.push_back(std::move(findings[i]));
+        for (size_t i = before; i < findings.size(); i++) {
+          auto sit = suppressed.find(findings[i].rule_id);
+          if (sit == suppressed.end()) { kept.push_back(std::move(findings[i])); continue; }
+          if (!g_keep_suppressed) continue;
+          findings[i].suppressed_by = sit->second;
+          kept.push_back(std::move(findings[i]));
+        }
         findings.resize(before);
         for (auto& k : kept) findings.push_back(std::move(k));
       }
@@ -542,7 +596,8 @@ std::vector<RuleFinding> scan_impl(const std::vector<Rule>& rules,
   // whose requires: guard fails is skipped; one that fires emits a single finding.
   if (!composite_rules.empty()) {
     std::unordered_set<std::string> fired;
-    for (const auto& fnd : findings) fired.insert(fnd.rule_id);
+    for (const auto& fnd : findings)
+      if (fnd.suppressed_by.empty()) fired.insert(fnd.rule_id);   // ADR-081: suppressed never fires a composite
     for (const Rule* rp : composite_rules) {
       const Rule& r = *rp;
       if (!requires_satisfied(r, facts)) continue;
@@ -615,6 +670,8 @@ std::unordered_set<std::string> gitignored_paths(const std::string& repo_root) {
 }
 
 }  // namespace
+
+void rules_set_keep_suppressed(bool keep) { g_keep_suppressed = keep; }  // @implements ADR-081
 
 std::vector<RuleFinding> rules_scan_files(const std::vector<Rule>& rules,
                                           const std::vector<std::string>& files) {

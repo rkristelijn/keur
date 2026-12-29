@@ -41,6 +41,15 @@ refute_scope: project      # file (default) | project
   `skip_strings` set, a mention in a comment (or string) is not counter-evidence.
 - One regex per rule, data only; the engine stays dumb (ADR-009). An unknown scope warns
   and is treated as file.
+- Named filters: a filter is a generic rule (`generic: true`, ADR-059) with its own `refute`,
+  `refute_scope`, `target` and skip flags. A detection rule names it with
+  `refute_ref: FLT-HELMET` (several ids allowed), so the link is visible in the rule and one
+  filter serves many rules. An unknown id warns and is ignored; the rule still runs.
+- Suppressed findings stay measurable: by default they are dropped; with
+  `keur-rules --show-suppressed` they are returned with `suppressed_by` (the rule or filter
+  id) and a per-filter count goes to stderr. Suppressed findings never feed composites. The
+  hook never shows them. In mestjs, a filter that hides a `bad/` fixture shows up as a false
+  negative, so a filter cannot eat real findings unnoticed.
 
 This is the deterministic second stage. A probabilistic third stage (an AI triage of advisory
 findings, measured against the mestjs fixtures) can sit outside keur and may only downgrade.

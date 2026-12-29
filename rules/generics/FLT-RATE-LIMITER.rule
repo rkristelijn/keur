@@ -1,0 +1,12 @@
+# Named filter (ADR-081): the project registers a rate limiter (express-rate-limit,
+# rate-limiter-flexible, @nestjs/throttler, @fastify/rate-limit). For rules about login or
+# expensive routes without rate limiting. A limiter on other routes only is not detected.
+id: FLT-RATE-LIMITER
+title: Project registers a rate limiter
+generic: true
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+refute: \b(?:rateLimit|RateLimiterMemory|RateLimiterRedis|ThrottlerModule|ThrottlerGuard)\b|['"]@fastify/rate-limit['"]
+refute_scope: project

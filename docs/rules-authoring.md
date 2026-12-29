@@ -123,6 +123,11 @@ refute_scope: project      # file (default) | project
   evidence.
 - Prefer `file` scope. A project-scope refute can hide a real finding in a monorepo where one
   app has the counter-evidence and another does not; say so in the rule header.
+- Named filters: counter-evidence shared by many rules lives in a generic rule under
+  `rules/generics/FLT-*.rule` (`generic: true`, its own `target`, `refute`, `refute_scope`).
+  A rule uses it with `refute_ref: FLT-HELMET` (several ids allowed).
+- Measure a filter: `keur-rules --dir <repo> --show-suppressed` returns suppressed findings
+  with `suppressed_by` and prints a count per filter on stderr.
 
 ## Engines
 

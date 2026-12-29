@@ -1369,6 +1369,65 @@ SCENARIO("[feature:rule-engine] refute drops a finding when counter-evidence is 
     for (auto* x : {&rdir, &a, &b, &c, &d}) cleanup_dir(*x);
 }
 
+SCENARIO("[feature:rule-engine] refute_ref applies a named filter, and suppressed findings can be shown") {  // @proves ADR-081
+    // A filter is a generic rule with refute/refute_scope; a detection rule names it
+    // with refute_ref, so the link is visible in the rule. By default a refuted
+    // finding is dropped; with rules_set_keep_suppressed(true) it is returned with
+    // suppressed_by = the filter id (keur-rules --show-suppressed), so a filter that
+    // eats real findings can be measured. Suppressed findings never feed composites.
+    std::string rdir = create_temp_dir();
+    REQUIRE(!rdir.empty());
+    write_file(rdir + "/FILTER.rule",
+        "id: FLT-HELMET\ntitle: project registers helmet\ngeneric: true\n"
+        "skip_comments: true\n"
+        "target:\n  extensions: .ts\n"
+        "refute: helmet\\(\nrefute_scope: project\n");
+    write_file(rdir + "/DET.rule",
+        "id: DET-1\ntitle: express app\ncategory: security\nseverity: warning\n"
+        "skip_comments: true\nrefute_ref: FLT-HELMET\n"
+        "target:\n  extensions: .ts\n"
+        "patterns:\n  - regex: express\\(\\)\n");
+    write_file(rdir + "/UNK.rule",
+        "id: DET-UNK\ntitle: express app, unknown filter\ncategory: security\nseverity: warning\n"
+        "refute_ref: FLT-DOES-NOT-EXIST\n"
+        "target:\n  extensions: .ts\n"
+        "patterns:\n  - regex: express\\(\\)\n");
+    write_file(rdir + "/COMP.rule",
+        "id: COMP-1\ntitle: composite over DET-1\ncategory: security\nseverity: warning\n"
+        "engine: composite\ncomposite:\n  all: DET-1\n");
+    auto rules = keur::rules_load(rdir);
+    REQUIRE(rules.size() == 4);
+
+    std::string with = create_temp_dir();
+    write_file(with + "/app.ts", "const app = express();\n");
+    write_file(with + "/server.ts", "app.use(helmet());\n");
+
+    // default: the named filter drops DET-1; the unknown filter is ignored (rule still fires)
+    auto f1 = keur::rules_scan_dir(rules, with);
+    CHECK(!has_rule(f1, "DET-1"));
+    CHECK(has_rule(f1, "DET-UNK"));
+    CHECK(!has_rule(f1, "COMP-1"));      // a dropped finding does not feed the composite
+    CHECK(!has_rule(f1, "FLT-HELMET"));  // a filter never fires on its own
+
+    // keep-suppressed: DET-1 comes back, marked with the filter that suppressed it
+    keur::rules_set_keep_suppressed(true);
+    auto f2 = keur::rules_scan_dir(rules, with);
+    keur::rules_set_keep_suppressed(false);
+    std::string by;
+    for (auto& f : f2) if (f.rule_id == "DET-1") by = f.suppressed_by;
+    CHECK(by == "FLT-HELMET");
+    CHECK(!has_rule(f2, "COMP-1"));      // still not counted as fired
+
+    // without the counter-evidence DET-1 fires and is not marked
+    std::string without = create_temp_dir();
+    write_file(without + "/app.ts", "const app = express();\n");
+    auto f3 = keur::rules_scan_dir(rules, without);
+    CHECK(has_rule(f3, "DET-1"));
+    CHECK(has_rule(f3, "COMP-1"));
+    for (auto& f : f3) CHECK(f.suppressed_by.empty());
+    for (auto* x : {&rdir, &with, &without}) cleanup_dir(*x);
+}
+
 SCENARIO("[feature:rule-engine] multiline evaluates every pattern, each with its own exclude and message") {  // @proves engine-multiline
     // A multiline rule may list several cross-line shapes. Each pattern is
     // matched over the window on its own, with its own exclude and message, the

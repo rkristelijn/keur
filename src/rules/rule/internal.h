@@ -64,7 +64,10 @@ struct Compiled {
   std::vector<std::unique_ptr<RE2>> exclude_res;
   std::unique_ptr<RE2> block_inner;    // block-absence: required inner regex
   std::unique_ptr<RE2> block_trigger;  // block-absence: optional gate regex
-  std::unique_ptr<RE2> refute;         // ADR-081: file-scope counter-evidence
+  // ADR-081: file-scope counter-evidence, own and from named filters. `view` is the rule
+  // whose skip_comments/skip_strings decide what text the regex sees.
+  struct FileRefute { std::string source; const Rule* view = nullptr; std::unique_ptr<RE2> re; };
+  std::vector<FileRefute> file_refutes;
 };
 
 // block-absence engine (rule/block.cpp): flag a brace-scoped block that opens,

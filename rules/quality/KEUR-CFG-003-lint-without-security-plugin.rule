@@ -17,9 +17,8 @@ action: advisory
 confidence: 0.5
 skip_comments: true
 # ADR-081: when any ESLint config in the project loads a security plugin, nested configs are
-# taken to inherit it and are not reported.
-refute: eslint-plugin-(?:security|no-unsanitized)|@microsoft/eslint-plugin-sdl|plugin:(?:security|no-unsanitized|@microsoft/sdl)/
-refute_scope: project
+# taken to inherit it and are not reported (shared filter).
+refute_ref: FLT-ESLINT-SECURITY-PLUGIN
 target:
   filenames: eslint.config.js eslint.config.mjs eslint.config.cjs eslint.config.ts
   exclude_paths: node_modules/ dist/ build/

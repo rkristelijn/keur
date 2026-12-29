@@ -1,0 +1,12 @@
+# Named filter (ADR-081): the Nest app validates every request body with a global
+# ValidationPipe (useGlobalPipes or an APP_PIPE provider). For rules about a controller that
+# reads @Body() without a pipe.
+id: FLT-NEST-GLOBAL-VALIDATION
+title: Nest app registers a global ValidationPipe
+generic: true
+skip_comments: true
+target:
+  extensions: .ts
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.
+refute: \.useGlobalPipes\s*\([^)]*ValidationPipe|\bprovide\s*:\s*APP_PIPE\b
+refute_scope: project

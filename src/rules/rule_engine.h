@@ -150,6 +150,8 @@ struct Rule {
   // "project": any file the rule targets in the repo fileset matches.  ADR-081
   std::string refute;
   std::string refute_scope;
+  // ADR-081 named filters: ids of generic rules whose own refute/refute_scope also apply.
+  std::vector<std::string> refute_refs;
   int min_count = 0;          // count engine: fire only at >= this many matches (ADR-014)
   // Maturity band (ADR-026): the LOWEST project level (1..5) at which this rule
   // gates. keur activates a rule when its maturity <= the project's chosen level
@@ -222,6 +224,9 @@ struct RuleFinding {
   int line = 0;
   std::string message;
   std::string fix;  // remediation hint from the rule's fix: field, carried to output
+  // ADR-081: set only when suppressed findings are kept (rules_set_keep_suppressed):
+  // the id of the rule or filter whose counter-evidence suppressed this finding.
+  std::string suppressed_by;
 
   RuleFinding() = default;
 
@@ -280,6 +285,13 @@ std::vector<Rule> rules_load(const std::string& dir);
 bool rule_matches_file(const Rule& rule, const std::string& rel_path);
 
 /** Scan an explicit list of files (used by the hook — the staged diff). */
+/**
+ * ADR-081: keep findings that a refute (own or named filter) suppressed, marked with
+ * suppressed_by, instead of dropping them. Off by default; keur-rules --show-suppressed
+ * turns it on so filters can be measured. Never set by the hook.
+ */
+void rules_set_keep_suppressed(bool keep);
+
 std::vector<RuleFinding> rules_scan_files(const std::vector<Rule>& rules,
                                           const std::vector<std::string>& files);
 
