@@ -1,0 +1,23 @@
+# node-tar extraction with no filter and no limits (CWE-409, CWE-59).
+# tar.x / tar.extract without a filter accepts symlinks, hard links and any number of entries.
+# A filter or maxDepth within the options is the secure form and suppresses the finding.
+# Patterns are our own.
+# Proven by mestjs fixtures/catalogue/D10-012 (bad and safe forms).
+id: KEUR-NODE-017
+title: tar archive extracted without a filter or limits
+category: security
+severity: warning
+engine: multiline
+within: window
+window: 6
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: (?s)\A[^\n]*\btar\.(?:x|extract)\s*\(\s*\{[\s\S]*?\}\s*\)
+    exclude: (?:\bfilter\s*:|\bmaxDepth\s*:|\bonentry\s*:)
+    message: "A tar archive is extracted without a filter: symlinks, hard links and any number of entries are accepted (CWE-59, CWE-409)."
+fix: "Pass a filter that accepts only File and Directory entries, set maxDepth, and cap the input size before extraction."

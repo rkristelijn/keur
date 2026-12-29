@@ -1,0 +1,23 @@
+# Archive entry name joined to a destination with no containment check nearby (CWE-22).
+# Second spelling of KEUR-NODE-030: the target is first computed (path.join(dest, entry.path))
+# and written a few lines later. A startsWith / path.relative check within the window is the
+# secure form and suppresses the finding. Patterns are our own.
+# Proven by mestjs fixtures/catalogue/KEUR-NODE-030 (bad and safe forms).
+id: KEUR-NODE-030b
+title: Archive entry name joined to the destination without a containment check
+category: security
+severity: error
+engine: multiline
+within: window
+window: 4
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: \A[^\n]*\bpath\.(?:join|resolve)\s*\([^)]*\b(?:(?:entry|ent|item|zipEntry)\.(?:path|entryName|fileName|filename)|(?:header|zipEntry)\.name|file\.entryName)\b
+    exclude: (?:startsWith\s*\(|isInside|isSafePath|path\.relative|join\(\s*['"]/['"]\s*,|(?:createWriteStream|writeFileSync|writeFile)\s*\(\s*path\.)
+    message: "An archive entry name is joined to the destination and no containment check follows. A name with ../ escapes the destination (zip slip, CWE-22)."
+fix: "After path.resolve(dest, name), reject the entry unless the result starts with dest + path.sep."

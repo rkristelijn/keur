@@ -13,6 +13,8 @@ target:
 patterns:
   - regex: \([\.\*\+]\+\)\+
     message: "Nested quantifier pattern (.+)+ — catastrophic backtracking (ReDoS). Simplify or use RE2/atomic groups"
+  - regex: \((?:\[[^\]\n]+\]|\\{1,2}[dDwWsS]|\.)[+*]\)[+*{]
+    message: "Nested quantifier on a character class, such as ([0-9]+)+ or (\\w+)* — catastrophic backtracking (ReDoS). Drop the outer quantifier"
   - regex: \([^\)]+\|[^\)]+\)\{2,\}\+
     message: "Alternation with repetition — exponential backtracking risk"
   - regex: new RegExp\(.*(?:req|param|input|user|query|body)

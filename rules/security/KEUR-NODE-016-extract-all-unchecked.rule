@@ -1,0 +1,23 @@
+# An archive extracted in one call with no look at its entries (CWE-409, CWE-22).
+# extractAllTo / tar.x write every entry: no limit on count or total size (zip bomb), no check on
+# names or symlinks. Listing the entries first (getEntries, a tar filter) is the secure form and
+# suppresses the finding. Patterns are our own.
+# Proven by mestjs fixtures/catalogue/D02-013 and D10-012 (bad and safe forms).
+id: KEUR-NODE-016
+title: adm-zip archive extracted with extractAllTo without checking its entries
+category: security
+severity: warning
+engine: multiline
+within: window
+window: 8
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: (?s)\A[^\n]*\bnew\s+AdmZip\s*\([\s\S]*?\.extractAllTo(?:Async)?\s*\(
+    exclude: (?:getEntries|entryName|startsWith\s*\()
+    message: "The archive is extracted with extractAllTo without looking at its entries: no limit on count or size (zip bomb) and no check on names (CWE-409)."
+fix: "Read zip.getEntries() first: cap entry count and total uncompressed size, reject names that resolve outside the destination, then extract entry by entry."

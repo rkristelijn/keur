@@ -51,8 +51,11 @@ detect_rules() {
   [[ -x "$bin" ]] || { echo "eval: rules engine not found or not executable: $bin" >&2; return 2; }
   out="$("$bin" --files "$file" 2>/dev/null)" || status=$?
   (( status == 0 )) || { echo "eval: rules engine exited $status on $file" >&2; return 1; }
-  rules="$(printf '%s\n' "$out" | sed -n 's/.*"rule":"\([^"]*\)".*/\1/p' | tr '\n' ' ')"
-  echo "$rules" | tr ' ' '\n' | grep -v '^$' | sort -u | tr '\n' ' '
+  # Only findings ON a line of the case count (line > 0): repository-level rules such as
+  # PROJ-003 (missing SECURITY.md) fire at line 0 on every single-file scan and say nothing
+  # about the case, so they would make every positive a hit and every negative a false positive.
+  rules="$(printf '%s\n' "$out" | { grep -vE '"line":0[,}]' || true; } | sed -n 's/.*"rule":"\([^"]*\)".*/\1/p' | tr '\n' ' ')"
+  echo "$rules" | tr ' ' '\n' | { grep -v '^$' || true; } | sort -u | tr '\n' ' '
 }
 
 # --- iterate the corpus with python (robust JSON) --------------------------
@@ -94,17 +97,18 @@ for c in cases:
     exp=set(c.get("expect", []) or [])
     expnot=set(c.get("expect_not", []) or [])
     if c["class"]=="positive":
-        # any expected rule that fired = TP; expected-but-missing = FN
-        # NOTE: rule-ID naming differs between corpus (SECRET-AWS-001) and the
-        # current pii adapter (PII-PII). Until the rule engine lands, we score by
-        # CATEGORY presence: did KEUR flag anything at all on a positive case?
-        hit = len(got) > 0
+        # Score by RULE ID: a positive is a TP when one of its expected rules fired, an FN when
+        # none did. Cases without an expected id (older corpus) keep the category-presence
+        # fallback: anything found on a line of the case.
+        hit = bool(exp & got) if exp else len(got) > 0
         if hit: TP+=1
         else:   FN+=1
     else:  # negative
-        # negative case: any finding is a false positive
-        if len(got) > 0: FP+=1
-        else:            TN+=1
+        # A negative is an FP when one of its expect_not rules fired. A "KEUR-EXPECT: none"
+        # case (no expect_not list) is an FP when anything fired on one of its lines.
+        bad = bool(expnot & got) if expnot else len(got) > 0
+        if bad: FP+=1
+        else:   TN+=1
     per.append({"path":p,"class":c["class"],"detected":sorted(got),
                 "expect":sorted(exp),"expect_not":sorted(expnot)})
 

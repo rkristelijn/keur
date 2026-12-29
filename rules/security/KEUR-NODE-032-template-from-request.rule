@@ -1,0 +1,22 @@
+# A template engine compiling text from the request (server-side template injection, CWE-1336).
+# Template syntax is code in most engines, so a caller-supplied template runs on the server. Cause
+# class of the 2026 Handlebars, liquidjs and lodash _.template advisories. BE-SEC-012 covers the
+# Python/Java names; this rule covers the JavaScript engines. Patterns are our own.
+# Proven by mestjs fixtures/catalogue/D01-082 and KEUR-NODE-032 (bad and safe forms).
+id: KEUR-NODE-032
+title: Template compiled or rendered from request data (server-side template injection)
+category: security
+severity: error
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: \b(?:ejs|pug|jade|Handlebars|handlebars|hbs|nunjucks|env|Mustache|mustache|Liquid|liquid|engine|doT|dot|_|lodash|Eta|eta|Sqrl|Twig|twig|swig|dust|Hogan|hogan|template)\.(?:compile|render|renderString|template|parseAndRender|parseAndRenderSync|precompile|compileAsync)\s*\(\s*(?:req|request|ctx\.request|ctx|event)\.(?:body|query|params|headers)\b
+    message: "A template is compiled or rendered from request data. Template syntax is code in most engines, so the caller runs code on the server (SSTI, CWE-1336)."
+  - regex: \b(?:_|lodash)?\.?template\s*\(\s*(?:req|request)\.(?:body|query|params)\b
+    message: "lodash template() compiles request data into a function; <% %> in the value runs on the server (SSTI, CWE-1336)."
+fix: "Keep templates on the server and pass request data only as the data object; if users must write templates, use a logic-less engine in a sandbox."

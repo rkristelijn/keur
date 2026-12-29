@@ -1,0 +1,24 @@
+# A login flow with a message that says the user name is wrong (user enumeration, CWE-204).
+# A separate "Invalid username" next to "Invalid password" tells an attacker which accounts exist.
+# Found as a miss on OWASP NodeGoat (app/routes/session.js). Only files that deal with passwords
+# are checked, so a 404 "User not found" in a plain user API does not count. Patterns are our own.
+# Proven by mestjs fixtures/catalogue/KEUR-NODE-019 (bad and safe forms).
+id: KEUR-NODE-019
+title: Login error message reveals whether the user name exists
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+  content_contains: assword
+patterns:
+  - regex: (?i)['"\x60](?:invalid|unknown|wrong|incorrect|bad)\s+(?:user\s*name|username|user|login|account)\s*[.!]?['"\x60]
+    exclude: (?i)\b(?:errors|validationErrors|fieldErrors|formErrors)\s*(?:\.\w+|\[[^\]]+\])\s*=
+    message: "The login error names the user name as the problem. A different message for a wrong password tells an attacker which accounts exist (CWE-204)."
+  - regex: (?i)['"\x60](?:no\s+such\s+user|(?:user|account|e-?mail)\s+(?:not\s+found|does\s*n[o']t\s+exist|is\s+not\s+registered|unknown))\s*[.!]?['"\x60]
+    message: "A login or reset flow reports that the account does not exist. Answer with one generic message for every failure (CWE-204)."
+fix: "Use one message for every login failure, such as \"Invalid username or password\", with the same status code and similar timing."

@@ -1,0 +1,22 @@
+# A glob pattern taken from the request (CWE-22, CWE-400).
+# The caller picks the pattern, so ../ or an absolute path lists files outside the intended
+# directory, and patterns like **/**/** walk the whole disk. Cause class of the 2026 glob and
+# minimatch advisories. Patterns are our own.
+# Proven by mestjs fixtures/catalogue/KEUR-NODE-035 (bad and safe forms).
+id: KEUR-NODE-035
+title: Glob pattern built from request data
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: \b(?:glob|globSync|globby|globbySync|fg|fastGlob|fastglob|fg\.glob|fg\.sync|fg\.async|fs\.glob|fs\.globSync|fsp\.glob|minimatch)\s*\(\s*(?:\[\s*)?(?:req|request|ctx\.request)\.(?:query|body|params)\b
+    message: "A glob pattern comes from the request. The caller can list files outside the directory (../, absolute paths) or make the walk cover the disk (**/**) (CWE-22, CWE-400)."
+  - regex: \b(?:glob|globSync|globby|globbySync|fg|fastGlob|fastglob|fs\.glob|fs\.globSync)\s*\(\s*\x60[^\x60]*\$\{\s*(?:req|request|ctx\.request)\.(?:query|body|params)\b
+    message: "A glob pattern is built from request data in a template literal. ../ or ** in the value changes what is listed (CWE-22, CWE-400)."
+fix: "Do not let callers send patterns. Map the request to a fixed pattern, or match the value against an allow-list and pass it as a plain file name with cwd and no ../."

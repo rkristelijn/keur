@@ -1,0 +1,26 @@
+# git run with request data as an argument and no -- separator, or cloning a non-literal URL
+# (argument injection, CWE-88). A value such as --upload-pack=touch /tmp/x or an ext:: URL makes
+# git run a command. Cause class of the 2026 simple-git and git-clone advisories. Patterns are
+# our own.
+# Proven by mestjs fixtures/catalogue/D01-042 (bad and safe forms).
+id: KEUR-NODE-034
+title: git started with request data as an option (no -- separator) or cloning a non-literal URL
+category: security
+severity: error
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: \b(?:spawn|spawnSync|execFile|execFileSync|execa|execaSync)\s*\(\s*['"]git['"]\s*,\s*\[[^\]]*\b(?:req|request|ctx\.request)\.(?:query|body|params)\b
+    exclude: ['"]--['"]
+    message: "git is started with a request value in its arguments and no -- separator. A value that starts with - is read as an option (--upload-pack, -c core.sshCommand) and runs a command (CWE-88)."
+  - regex: \b(?:git|simpleGit\(\s*\)|sg)\.(?:clone|fetch|pull|raw|checkout|log|show|listRemote|addRemote)\s*\(\s*(?:\[\s*)?(?:req|request|ctx\.request)\.(?:query|body|params)\b
+    message: "simple-git is called with a request value as its first argument. Option-like values (--upload-pack, -c) and ext:: URLs run commands (CWE-88)."
+  - regex: \b(?:spawn|spawnSync|execFile|execFileSync|execa|execaSync)\s*\(\s*['"]git['"]\s*,\s*\[\s*['"]clone['"]\s*,\s*[A-Za-z_$\x60]
+    exclude: ['"]--['"]
+    message: "git clone is started with a non-literal repository URL and no -- separator. An ext:: URL or an option-like value runs a command (CWE-88)."
+fix: "Check the value against a strict pattern (only https:// URLs, no leading -), put '--' before positional arguments, and set protocol.allow=never for ext."

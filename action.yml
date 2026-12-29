@@ -51,9 +51,60 @@ runs:
         # Put the install dir on PATH for subsequent steps.
         echo "$KEUR_BIN_DIR" >> "$GITHUB_PATH"
 
+    # The linux release binary links libre2 dynamically. Install it when the runner lacks it
+    # (GitHub ubuntu-24.04: package libre2-10), instead of failing with "libre2.so.10: cannot open".
+    - name: Runtime libraries (Linux)
+      if: runner.os == 'Linux'
+      shell: sh
+      run: |
+        set -eu
+        if ! "${{ github.action_path }}/.keur-bin/keur" --version >/dev/null 2>&1; then
+          if command -v apt-get >/dev/null 2>&1; then
+            SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO=sudo
+            $SUDO apt-get update -qq && $SUDO apt-get install -y -qq libre2-10
+          fi
+          "${{ github.action_path }}/.keur-bin/keur" --version >/dev/null
+        fi
+
+    # The release binary ships no rules; it reads rules/ and defaults/ from KEUR_HOME. Fetch them
+    # from the same release tag as the binary, unless the caller already set KEUR_HOME.
+    - name: Rules for this release
+      shell: sh
+      env:
+        KEUR_VERSION: ${{ inputs.version }}
+        RULES_DIR: ${{ github.action_path }}/.keur-home
+      run: |
+        set -eu
+        if [ -n "${KEUR_HOME:-}" ]; then echo "keur: using KEUR_HOME=$KEUR_HOME"; exit 0; fi
+        tag=$KEUR_VERSION
+        if [ "$tag" = latest ]; then
+          # The releases page redirects to .../releases/tag/<tag>; no API call, so no anonymous
+          # API rate limit (the API answered 403 on shared runners).
+          tag=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/rkristelijn/keur/releases/latest \
+            | sed -n 's#.*/releases/tag/##p')
+        fi
+        [ -n "$tag" ] || { echo "keur: could not resolve the release tag" >&2; exit 1; }
+        mkdir -p "$RULES_DIR"
+        curl -fsSL "https://github.com/rkristelijn/keur/archive/refs/tags/$tag.tar.gz" \
+          | tar xz -C "$RULES_DIR" --strip-components=1 "keur-${tag#v}/rules" "keur-${tag#v}/defaults"
+        echo "KEUR_HOME=$RULES_DIR" >> "$GITHUB_ENV"
+        echo "keur: rules of $tag in $RULES_DIR"
+
     - name: Run keur
       shell: sh
       working-directory: ${{ inputs.working-directory }}
       run: |
         set -eu
-        keur ${{ inputs.args }}
+        # A gate that checked nothing must not pass. keur check (the default) reports nothing and
+        # exits 0 when it loads no rules, and keur scan only prints "no rules found", so require
+        # rule files before running and also fail on that message.
+        if [ -z "$(find "${KEUR_HOME:-/nonexistent}/rules" -name '*.rule' -print 2>/dev/null | head -1)" ]; then
+          echo "keur: no rule files under KEUR_HOME=${KEUR_HOME:-<unset>}/rules, failing" >&2
+          exit 1
+        fi
+        err=$(mktemp)
+        rc=0
+        keur ${{ inputs.args }} 2> "$err" || rc=$?
+        cat "$err" >&2
+        if grep -q 'no rules found' "$err"; then echo "keur: no rules loaded, failing" >&2; exit 1; fi
+        exit "$rc"

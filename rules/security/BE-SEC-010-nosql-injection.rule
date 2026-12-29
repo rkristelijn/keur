@@ -13,7 +13,7 @@ target:
 patterns:
   - regex: \$where\s*:\s*function
     message: "MongoDB $where with function — server-side JavaScript execution risk"
-  - regex: \$where\s*:\s*["']
+  - regex: \$where\s*:\s*["'\x60]
     message: "MongoDB $where with string expression — JavaScript injection risk with user input"
   - regex: \$(?:ne|gt|gte|lt|lte|in|nin|regex|exists|or|and)\b.*(?:req\.|params|body|query|input)
     message: "MongoDB operator with user input — NoSQL injection risk. Sanitize input or use explicit field queries"

@@ -1,0 +1,23 @@
+# The raw error object or its stack is sent or rendered to the client (CWE-209).
+# Stack traces and error objects show file paths, library versions, queries and sometimes data.
+# Found as a miss on OWASP NodeGoat (app/routes/error.js, res.render with error: err).
+# Patterns are our own.
+# Proven by mestjs fixtures/catalogue/EX-SEC-022 (bad and safe forms).
+id: EX-SEC-022
+title: Error object or stack trace sent to the client
+category: security
+severity: warning
+engine: multiline
+within: window
+window: 4
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: (?s)\A[^\n]*\bres\.(?:status\([^)]*\)\.)?(?:render|json|send|jsonp)\s*\((?:[^;]*?[{,]\s*(?:error|err|stack|exception|details)\s*:\s*(?:err|error|e|ex|exception)(?:\.stack)?\s*[,}\n]|\s*(?:err|error|e|ex)(?:\.stack)?\s*\)|[^;]*?\b(?:err|error|e|ex)\.stack\b)
+    exclude: (?:NODE_ENV\s*[!=]==?\s*['"](?:development|production)['"]|isDev\b|isProduction\b)
+    message: "The error object or its stack trace goes back to the client. It shows file paths, library versions and internal data (CWE-209)."
+fix: "Log the error on the server and send a generic message with a correlation id; show details only when NODE_ENV is development."

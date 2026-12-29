@@ -1,0 +1,20 @@
+# Property injection: obj[<request value>] = ... (CWE-915, CWE-1321).
+# The caller picks which property of a server-side object is written, so they can
+# overwrite fields such as role or isAdmin, or reach __proto__ / constructor.
+# Concept borrowed from semgrep remote-property-injection; the pattern is our own.
+id: KEUR-NODE-013
+title: Object property named by request data is assigned (property injection)
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: \b[A-Za-z_$][\w$.]*\[\s*(?:String\(\s*)?(?:req\.)?(?:body|query|params)\.\w+(?:\s+as\s+\w+)?\s*\)?\s*\]\s*(?:=|\+=|\|\|=|\?\?=)[^=]
+    exclude: (?:hasOwn|hasOwnProperty|ALLOWED|allowlist|whitelist|\.includes\(|\bnew\s+Map\b|Object\.create\(\s*null\s*\))
+    message: "A property of a server-side object is assigned using a name taken from the request. The caller can overwrite fields such as role or isAdmin and, with __proto__ or constructor, reach the prototype (CWE-915, CWE-1321)."
+fix: "Check the key against an allow-list of field names, or store the data in a Map; reject __proto__, constructor and prototype."
