@@ -1,0 +1,23 @@
+# A ws WebSocket server created without maxPayload (CWE-770, CWE-400).
+# ws accepts messages up to 100 MiB by default and buffers each one in memory, so a few clients
+# can exhaust the process. Cause class of the 2026 ws and engine.io resource advisories.
+# Patterns are our own.
+# Proven by mestjs fixtures/catalogue/KEUR-NODE-036 (bad and safe forms).
+id: KEUR-NODE-036
+title: WebSocket server without a maxPayload limit
+category: security
+severity: warning
+engine: multiline
+within: window
+window: 8
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: \A[^\n]*\bnew\s+(?:WebSocket\.Server|WebSocketServer|WS\.Server|ws\.Server)\s*\(\s*\{
+    exclude: \bmaxPayload\s*:
+    message: "The WebSocket server sets no maxPayload, so ws accepts and buffers messages up to 100 MiB each (CWE-770)."
+fix: "Set maxPayload to the largest message the protocol needs (for example 64 * 1024), and limit connections per client."

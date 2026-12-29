@@ -1,0 +1,24 @@
+# A child process started through a shell (CWE-78).
+# shell: true (or a shell flag from a variable) turns the argument array back into one command
+# line, so ; $( ) and quotes in any argument run commands. spawn('sh', ['-c', value]) is the same
+# thing spelled out. Cause class of the 2026 cross-spawn and shell-quote advisories.
+# Patterns are our own.
+# Proven by mestjs fixtures/catalogue/D01-037 and KEUR-NODE-031 (bad and safe forms).
+id: KEUR-NODE-031
+title: Process spawned with a shell (shell option enabled or sh -c with a variable)
+category: security
+severity: error
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: \b(?:spawn|spawnSync|execFile|execFileSync|fork|crossSpawn|execa|execaSync)\s*\([^;]*\bshell\s*:\s*(?:true\b|['"][^'"]+['"]|[A-Za-z_$][\w$.]*)
+    exclude: \bshell\s*:\s*(?:false|undefined|null|process\.platform)\b
+    message: "A process is started with the shell option enabled. The shell interprets ; $( ) and quotes in the arguments, so any argument that holds outside data is command injection (CWE-78)."
+  - regex: \b(?:spawn|spawnSync|execFile|execFileSync|execa|execaSync)\s*\(\s*['"](?:/bin/|/usr/bin/)?(?:sh|bash|zsh|dash|cmd|cmd\.exe|powershell|pwsh)['"]\s*,\s*\[\s*['"](?:-c|/c|/C|-Command|-lc)['"]\s*,\s*[A-Za-z_$\x60]
+    message: "A shell is started with -c and a non-literal command. This is exec() with extra steps: the value is parsed by the shell (CWE-78)."
+fix: "Drop the shell: call the program directly with spawn(bin, [args]) and shell: false, and check each argument against an allow-list or a strict pattern."

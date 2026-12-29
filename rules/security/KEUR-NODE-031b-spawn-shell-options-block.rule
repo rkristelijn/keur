@@ -1,0 +1,22 @@
+# Second spelling of KEUR-NODE-031: shell: true on its own line in a multi-line options object
+# of a spawn/execFile/execa call (CWE-78). Anchored to the call on the window's first line, so a
+# shell: true in unrelated config objects (editor themes, UI settings) does not count.
+# Patterns are our own.
+# Proven by mestjs fixtures/catalogue/KEUR-NODE-031 (bad and safe forms).
+id: KEUR-NODE-031b
+title: Process spawned with shell true in a multi-line options object
+category: security
+severity: error
+engine: multiline
+within: window
+window: 8
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: (?s)\A[^\n]*\b(?:spawn|spawnSync|execFile|execFileSync|fork|crossSpawn|execa|execaSync)\s*\([^;]*?\n[^;]*?\bshell\s*:\s*true\b
+    message: "A process is started with shell: true in its options. The shell interprets ; $( ) and quotes in the arguments, so any argument that holds outside data is command injection (CWE-78)."
+fix: "Drop the shell: call the program directly with spawn(bin, [args]) and shell: false, and check each argument against an allow-list or a strict pattern."

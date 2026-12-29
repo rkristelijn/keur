@@ -1,0 +1,23 @@
+# Archive entry name written to disk without a containment check ("zip slip", CWE-22).
+# An entry name such as ../../etc/cron.d/x, joined to the destination and written, lands outside
+# it. Cause class of the 2026 tar, unzipper and package-manager path traversal advisories; concept
+# also in eslint-plugin-node-security no-zip-slip. The patterns are our own.
+# Proven by mestjs fixtures/catalogue/D02-013 and D10-012 (bad and safe forms).
+id: KEUR-NODE-030
+title: Archive entry name used as a write path without a containment check (zip slip)
+category: security
+severity: error
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: \b(?:createWriteStream|writeFileSync|writeFile|outputFileSync|outputFile|mkdirSync|mkdirp|copyFileSync|renameSync)\s*\([^;]*\b(?:(?:entry|ent|item|zipEntry)\.(?:path|entryName|fileName|filename)|(?:header|zipEntry)\.name|file\.(?:name|entryName))\b
+    exclude: (?:startsWith\s*\(|isInside|isSafePath|path\.relative)
+    message: "An archive entry name goes straight into a write call. A name with ../ or an absolute path writes outside the destination (zip slip, CWE-22)."
+  - regex: \bpreservePaths\s*:\s*true\b
+    message: "tar extraction with preservePaths: true keeps absolute paths and .. in entry names, so an archive can write anywhere (CWE-22)."
+fix: "Resolve every entry against the destination and skip it when the result is not inside the destination (path.resolve(dest, name).startsWith(dest + path.sep)); never set preservePaths."

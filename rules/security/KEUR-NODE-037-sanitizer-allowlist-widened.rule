@@ -1,0 +1,30 @@
+# An HTML sanitizer whose allow-list is switched off or widened to dangerous tags (CWE-79).
+# sanitize-html with allowedTags: false keeps every tag; allowVulnerableTags: true keeps script
+# and style; DOMPurify ADD_TAGS/ADD_ATTR with script, iframe or on* handlers lets XSS through.
+# Cause class of the 2026 sanitize-html and DOMPurify configuration advisories. Patterns are our own.
+# Proven by mestjs fixtures/catalogue/KEUR-NODE-037 (bad and safe forms).
+id: KEUR-NODE-037
+title: Sanitizer allow-list switched off or widened to dangerous tags, attributes or schemes
+category: security
+severity: error
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx .vue
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: \ballowed(?:Tags|Attributes|SchemesByTag)\s*:\s*false\b
+    message: "sanitize-html with an allow-list set to false keeps every tag or attribute, so the sanitizer no longer removes script or event handlers (CWE-79)."
+  - regex: \ballowVulnerableTags\s*:\s*true\b
+    message: "allowVulnerableTags: true keeps script and style tags in sanitize-html output (CWE-79)."
+  - regex: \bALLOW_UNKNOWN_PROTOCOLS\s*:\s*true\b
+    message: "DOMPurify ALLOW_UNKNOWN_PROTOCOLS lets javascript: style URLs through (CWE-79)."
+  - regex: \b(?:ADD_TAGS|allowedTags)\s*:\s*(?:\[|[\w.]+\.concat\(\s*\[)[^\]]*['"](?:script|iframe|object|embed|base|meta|frame|frameset)['"]
+    message: "The sanitizer allow-list adds a tag that runs or loads code (script, iframe, object, embed, base, meta) (CWE-79)."
+  - regex: \bADD_ATTR\s*:\s*\[[^\]]*['"]on[a-z]+['"]
+    message: "DOMPurify ADD_ATTR allows an event handler attribute (on...), which runs script (CWE-79)."
+  - regex: \ballowedSchemes\w*\s*:\s*[\[{][^\]}]*['"](?:javascript|vbscript)['"]
+    message: "The sanitizer allows the javascript: or vbscript: scheme in links (CWE-79)."
+fix: "Keep the default allow-list and add only the harmless tags you need; never allow script, iframe, on* attributes or javascript: links."

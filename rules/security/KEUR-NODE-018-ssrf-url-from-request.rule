@@ -1,0 +1,24 @@
+# A URL taken from the request is fetched a few lines later (SSRF, CWE-918).
+# BE-SEC-015 and SEC-028 catch fetch(req.query.url) on one line; the common spelling assigns the
+# value first (const url = req.query.url + ...) and passes the variable to the HTTP client.
+# Found as a miss on OWASP NodeGoat (app/routes/research.js, needle.get(url)). An allow-list or
+# URL check in the window suppresses the finding. Patterns are our own.
+# Proven by mestjs fixtures/catalogue/KEUR-NODE-018 (bad and safe forms).
+id: KEUR-NODE-018
+title: URL built from request data then fetched by the server (SSRF)
+category: security
+severity: error
+engine: multiline
+within: window
+window: 4
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: (?s)\A[^\n]*\b(?:const|let|var)\s+(?:url|uri|target|targetUrl|endpoint|link|href|address|dest|remote|feedUrl|imageUrl)\s*=[^;\n]*\b(?:req|request|ctx\.request)\.(?:query|body|params|headers)\b[^\n]*\n[\s\S]*?\b(?:needle|axios|got|superagent|request|fetch|http|https|undici|ky)(?:\.(?:get|post|put|head|request|stream))?\s*\(\s*(?:url|uri|target|targetUrl|endpoint|link|href|address|dest|remote|feedUrl|imageUrl)\b
+    exclude: (?:ALLOWED|allowlist|allowList|whitelist|\.hostname\s*(?:===|!==)|\.includes\(\s*(?:new\s+URL|parsed|u)\b|isAllowed|=\s*[A-Z][A-Z0-9_]*\s*\[)
+    message: "A URL built from the request is fetched by the server. The caller can make the server call internal hosts or cloud metadata (SSRF, CWE-918)."
+fix: "Map the request to a fixed set of upstream URLs, or parse the URL and compare its protocol and hostname with an allow-list before fetching; block private and link-local addresses."

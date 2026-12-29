@@ -1,0 +1,25 @@
+# XML parsed with external entities, DTD loading or entity expansion enabled (CWE-611, CWE-776).
+# External entities read local files or fetch URLs (XXE); expansion of nested entities exhausts
+# memory ("billion laughs"). Cause class of the 2026 xmldom, fast-xml-parser and libxmljs
+# advisories. Patterns are our own.
+# Proven by mestjs fixtures/catalogue/D01-091, D01-092, D01-094 (bad and safe forms).
+id: KEUR-NODE-033
+title: XML parser with entities or DTD loading enabled, or xml2json on non-literal input
+category: security
+severity: error
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: \b(?:noent|dtdload|dtdvalid|huge)\s*:\s*true\b
+    exclude: \bparseXml\w*\s*\(\s*(?:[A-Z][A-Z0-9_]+\s*,|['"\x60])
+    message: "libxml options resolve external entities or load DTDs (noent/dtdload true). XML from outside can read local files or call URLs (XXE, CWE-611)."
+  - regex: \bprocessEntities\s*:\s*true\b
+    message: "fast-xml-parser with processEntities: true expands entities. On untrusted XML this allows entity expansion attacks (CWE-776)."
+  - regex: \b[Xx][Mm][Ll]\w*\.toJson\s*\(\s*[A-Za-z_$]
+    message: "xml2json toJson() runs node-expat on a non-literal document; untrusted XML can expand entities (CWE-776, CWE-611)."
+fix: "Keep noent, dtdload and processEntities off, parse untrusted XML with a parser configured for it (fast-xml-parser with processEntities false), and limit the input size first."
