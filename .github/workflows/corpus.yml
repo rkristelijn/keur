@@ -1,0 +1,88 @@
+# Corpus detection: what a rule change does to the mestjs fixture catalogue, before it is merged.
+#
+# Runs only when rules or the rule engine change. Builds keur once from the PR, then scans the
+# pinned mestjs catalogue twice with that binary: with the rules of the base branch and with
+# the rules of the PR. mestjs/bench/compare.sh writes the difference (TP, FP, recall, precision,
+# per class) to the job summary. The same binary is used for both runs, so the report isolates
+# the rule change; an engine change shows up in both columns alike.
+#
+# mestjs is public; bump MESTJS_REF to a newer commit to measure against a newer corpus.
+name: corpus
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+    paths:
+      - 'rules/**'
+      - 'defaults/**'
+      - 'src/rules/**'
+      - '.github/workflows/corpus.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: corpus-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MESTJS_REPO: rkristelijn/mestjs
+  MESTJS_REF: MESTJS_REF_PLACEHOLDER
+
+jobs:
+  detection:
+    if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install RE2
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libre2-dev libabsl-dev jq
+
+      - name: Build keur
+        working-directory: src/keur
+        run: make build && echo "$GITHUB_WORKSPACE/bin" >> "$GITHUB_PATH"
+
+      - name: Rules of the base branch
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive "$BASE" rules defaults | tar x -C "$RUNNER_TEMP/base"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.MESTJS_REPO }}
+          ref: ${{ env.MESTJS_REF }}
+          path: .mestjs
+          sparse-checkout: |
+            bench
+            fixtures/catalogue
+            keur.toml
+
+      # Run from inside mestjs, so its keur.toml applies (external scanners off), as in a local run.
+      - name: Scan the catalogue with base and PR rules
+        working-directory: .mestjs
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/out/base" "$RUNNER_TEMP/out/pr"
+          KEUR_HOME="$RUNNER_TEMP/base" bash bench/adapters/keur.sh fixtures/catalogue > "$RUNNER_TEMP/out/base/keur.tsv"
+          KEUR_HOME="$GITHUB_WORKSPACE" bash bench/adapters/keur.sh fixtures/catalogue > "$RUNNER_TEMP/out/pr/keur.tsv"
+          test -s "$RUNNER_TEMP/out/base/keur.tsv" && test -s "$RUNNER_TEMP/out/pr/keur.tsv"
+          bash bench/score.sh "$RUNNER_TEMP/out/base" > /dev/null
+          bash bench/score.sh "$RUNNER_TEMP/out/pr" > /dev/null
+
+      - name: Report
+        working-directory: .mestjs
+        run: |
+          bash bench/compare.sh --label-base base --label-pr PR "$RUNNER_TEMP/out/base" "$RUNNER_TEMP/out/pr" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus-detection
+          path: ${{ runner.temp }}/out
