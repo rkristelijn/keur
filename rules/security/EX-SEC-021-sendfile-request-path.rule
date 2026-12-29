@@ -1,0 +1,19 @@
+# res.sendFile / res.download / res.render with a request-derived path (CWE-22, CWE-73).
+# The caller chooses which file is read from the server. Concept borrowed from
+# semgrep express-res-sendfile and njsscan express_lfr; the pattern is our own.
+id: EX-SEC-021
+title: res.sendFile/download/render with a request-derived path
+category: security
+severity: error
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: \bres\.(?:sendFile|sendfile|download|render)\s*\(\s*(?:req\.(?:query|params|body)\b|[^)]*\breq\.(?:query|params|body)\.\w+)
+    exclude: (?:\broot\s*:|allowlist|whitelist|ALLOWED|\bbasename\s*\()
+    message: "A request value reaches res.sendFile/download/render as (part of) the path. The caller can read any file the process can reach with ../ sequences (CWE-22)."
+fix: "Map the request value to a fixed set of files, or pass { root } and reject names that are not in an allow-list; use path.basename on the name and check the resolved path stays inside the base directory."

@@ -1,0 +1,23 @@
+# Reflected XSS through res.send / res.write / res.end with request data (CWE-79).
+# Express answers a string body as text/html, so request data concatenated or
+# interpolated into it is rendered as markup. Concept borrowed from the Node.js
+# scanners (njsscan express_xss, semgrep raw-html-format); the pattern is our own.
+id: EX-SEC-020
+title: Request data written into an HTML response with res.send/write/end
+category: security
+severity: error
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .tsx .jsx
+  exclude_paths: test/ tests/ node_modules/ dist/ build/ _spec/ .spec. .test.
+patterns:
+  - regex: \bres\.(?:send|write|end)\s*\(\s*(?:`[^`]*\$\{[^}`]*\breq\.(?:query|params|body|headers|cookies)\b|[^;]*["']\s*\+\s*req\.(?:query|params|body|headers|cookies)\b)
+    exclude: (?:escape|encode|sanitize|DOMPurify|\bxss\s*\()
+    message: "Request data is interpolated or concatenated into a string sent with res.send/write/end. Express sends it as text/html, so it is reflected XSS (CWE-79)."
+  - regex: \bres\.(?:send|write|end)\s*\(\s*req\.(?:query|params|cookies|headers)\b
+    exclude: (?:escape|encode|sanitize|DOMPurify|\bxss\s*\()
+    message: "A request value is sent back unchanged with res.send/write/end. A string is sent as text/html, so this is reflected XSS (CWE-79)."
+fix: "Send JSON (res.json) or set a text/plain content type, or HTML-escape the value (escape-html) or render it through a template engine that escapes by default."
