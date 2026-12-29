@@ -18,7 +18,7 @@ skip_comments: true
 refute_ref: FLT-NEST-GLOBAL-VALIDATION
 target:
   extensions: .ts .js
-  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ -test.
   content_contains: NestFactory.create
 patterns:
   - regex: \b\w*ValidationPipe\b|\bAPP_PIPE\b|\buseGlobalPipes\b

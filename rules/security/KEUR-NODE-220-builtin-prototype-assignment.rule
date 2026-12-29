@@ -18,7 +18,7 @@ confidence: 0.6
 skip_comments: true
 target:
   extensions: .ts .js .mjs .cjs
-  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.js .min.mjs .bundle.js bower_components/ /static/js/ /public/js/
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.js .min.mjs .bundle.js bower_components/ /static/js/ /public/js/ .min. -es5. -es2015. /dojo/ /requirejs/ require.js /r.js angular.js underscore.js html5shiv jquery- jquery. /ckeditor/ /test-lib/
 patterns:
   - regex: \b(?:Object|Array|String|Number|Boolean|Function|Date|RegExp|Promise|Map|Set|Symbol|Error)\.prototype\.[A-Za-z_$][\w$]*\s*=[^=]
     message: "A member of a built-in prototype is assigned. Every object in the process inherits it, which can shadow security checks and breaks for..in loops (CWE-1321)."

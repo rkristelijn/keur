@@ -18,7 +18,7 @@ skip_comments: true
 skip_strings: true
 target:
   extensions: .ts .js .mjs .cjs
-  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015. .min.js .min.mjs .bundle.js bower_components/ /static/js/ /public/js/
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015. .min.js .min.mjs .bundle.js bower_components/ /static/js/ /public/js/ /dojo/ /requirejs/ require.js /r.js angular.js underscore.js html5shiv jquery- jquery. /ckeditor/ /test-lib/
 patterns:
   - regex: (?:^|[^\w$.])eval\s*\(\s*(?:[^\s'"`),]|'[^'\n]*'\s*\+|"[^"\n]*"\s*\+|`[^`\n]*\$\{)
     message: "eval is called with a non-literal argument, so whatever reaches it runs as code in this process (CWE-95)."
