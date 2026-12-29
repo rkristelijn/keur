@@ -11,6 +11,9 @@ action: advisory
 confidence: 0.6
 skip_comments: true
 skip_strings: true
+requires:
+  lang: js ts
+  framework: express-session
 target:
   extensions: .ts .js .mjs .cjs
   exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test.

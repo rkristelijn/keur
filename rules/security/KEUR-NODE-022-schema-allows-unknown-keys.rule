@@ -20,6 +20,9 @@ confidence: 0.7
 within: window
 window: 15
 skip_comments: true
+requires:
+  lang: js ts
+  framework: zod
 target:
   extensions: .ts .js .mjs .cjs
   exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/

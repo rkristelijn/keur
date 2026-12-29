@@ -9,6 +9,10 @@ severity: warning
 engine: absence
 skip_comments: true
 skip_strings: true
+# ADR-081: helmet registered in any JS/TS file of the project (a separate server.ts or app
+# factory) counts; the rule then does not report a missing helmet in the other files.
+refute: \bhelmet\s*\(
+refute_scope: project
 target:
   extensions: .js .ts
   exclude_paths: test/ tests/ vendor/ node_modules/ .git/ build/ dist/
