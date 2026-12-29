@@ -36,9 +36,12 @@ printf '.x:\n  image:\n    name: foo:1.2\n' > "$tmp/good/nested-pinned.yml"
 printf 'spec:\n  containers: [{image: nginx:1.25.3, name: web}]\n' > "$tmp/good/flow-pinned.yml"
 
 scan_count() {
-  HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/xdg" KEUR_HOME="$tmp" KEUR_RULES_DIRS="$tmp/rules" \
-    "$BINARY" scan "$1" 2>/dev/null | grep -c 'K8S-010'
+  # Run from the temp dir, made a git repo with no keur.toml, so neither the caller's repo
+  # config nor the user's config can disable or filter K8S-010.
+  (cd "$tmp" && HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/xdg" KEUR_HOME="$tmp" KEUR_RULES_DIRS="$tmp/rules" \
+    "$BINARY" scan "$1" 2>/dev/null) | grep -c 'K8S-010'
 }
+git -C "$tmp" init -q
 
 for f in no-tag latest list-item flow-latest flow-no-tag; do
   n="$(scan_count "$tmp/bad/$f.yml")"
