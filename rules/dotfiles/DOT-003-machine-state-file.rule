@@ -1,0 +1,14 @@
+id: DOT-003
+ilities: [adaptability]
+source: keur
+maturity: 2
+action: advisory
+confidence: 0.5
+title: Machine state dump committed in a dotfiles repository
+category: quality
+severity: info
+engine: file-presence
+target:
+  filenames: dconf-dump.ini dconf-dump.txt monitors.xml cinnamon-monitors.xml .DS_Store known_hosts
+message: "Machine state or per-host data in a dotfiles repo. It holds absolute paths and drifts per host."
+fix: Keep config, not state. If a dump is intentional, keep it per host and document it, or generate it on demand instead of committing it.
