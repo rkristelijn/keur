@@ -1,0 +1,25 @@
+# package.json dependency declared as a git URL, hosted-git shorthand, user/repo#ref or a tarball
+# URL (CWE-829). These run prepare/build scripts on install, skip registry provenance and can
+# float on a branch. Matched only inside dependencies, devDependencies, optionalDependencies and
+# peerDependencies objects, so repository.url, homepage and description text are not flagged.
+# Not matched: bare user/repo without #ref (looks like a path, accepted false negative),
+# overrides and resolutions, lockfile entries (SCA-421b). file:/link: paths are SCA-422b.
+# Catalogue D12-023; mestjs fixtures/catalogue/D12-023.
+# Real repos (122): 11 hits in 8 package.json files, all real git or tarball dependencies (several with credentials in the URL), 0 false positives; repository.url and homepage shapes added as a safe fixture.
+id: SCA-422
+title: package.json dependency from a git URL, shorthand or tarball
+category: supply-chain
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 40
+skip_comments: true
+target:
+  filenames: package.json
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ fixtures/ vendor/ .yarn/
+patterns:
+  - regex: (?s)\"(?:dependencies|devDependencies|optionalDependencies|peerDependencies)\"\s*:\s*\{(?:[^{}]{0,1000}?)\"[^\"]+\"\s*:\s*\"(?:git(?:\+[a-z]+)?://|git@|github:|gitlab:|bitbucket:|gist:|https?://[^\"]*(?:\.tgz|\.tar\.gz)\b|[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#)
+    message: "A dependency is declared as a git URL, hosted-git shorthand or tarball URL: it bypasses registry provenance and runs build scripts on install (CWE-829)."
+fix: "Use a registry release pinned by version, or vendor the code; if git is unavoidable pin a full commit hash."

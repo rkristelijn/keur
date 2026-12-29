@@ -1,0 +1,25 @@
+# serialize-javascript called with { unsafe: true } (CWE-79). unsafe: true turns off the escaping
+# of < > / and U+2028, so data embedded in a <script> block can close it and inject markup.
+# Matched as a call with a first argument and an options literal containing unsafe: true, in a
+# file that mentions serialize-javascript. An options object built elsewhere is an accepted
+# false negative. A config call such as configure({ unsafe: true }) has no data argument and is
+# not matched.
+# Catalogue D03-068; mestjs fixtures/catalogue/D03-068. Real repos: see report.
+id: WEB-SEC-243
+title: serialize-javascript called with unsafe true
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.8
+within: window
+window: 6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: serialize-javascript
+patterns:
+  - regex: (?s)[\w$]+\s*\(\s*[\w$.\[\]()]+\s*,\s*\{[^{}]{0,200}\bunsafe\s*:\s*true\b
+    message: "serialize-javascript with unsafe: true does not escape < > / or U+2028, so data can break out of a <script> block (CWE-79)."
+fix: "Drop unsafe: true; the default output is safe to embed in HTML."

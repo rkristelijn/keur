@@ -1,0 +1,27 @@
+# A tsconfig that turns a strictness flag off (CWE-710). strict, alwaysStrict, noImplicitAny,
+# strictNullChecks and the other strict-family flags set to false let untyped and unchecked
+# code through, and noImplicitUseStrict true stops the compiler from emitting "use strict".
+# A child tsconfig that extends a strict base can undo it with one line, so the file has to be
+# read as written. Matched: the flag set to false in tsconfig.json and the usual variants.
+# Not matched: the effective value after extends (needs tsc --showConfig), tsconfig.spec.json
+# and other test configs, flags that are simply absent (KEUR-CFG-381 covers the file with no
+# strict setting at all), allowJs without checkJs.
+# Catalogue D10-082, D10-090, D10-091, D10-092; mestjs fixtures/catalogue/D10-082 D10-090 D10-091 D10-092.
+# Real repos (122): 34 hits, all explicit false flags (strict false, strictNullChecks false, noImplicitAny false, strictPropertyInitialization false in Nest and Angular projects); read as true positives of the shape.
+id: KEUR-CFG-380
+title: tsconfig turns a strict compiler flag off
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  filenames: tsconfig.json tsconfig.base.json tsconfig.app.json tsconfig.build.json tsconfig.lib.json tsconfig.node.json
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .yarn/ vendor/
+patterns:
+  - regex: \"(?:strict|alwaysStrict|noImplicitAny|strictNullChecks|strictFunctionTypes|strictBindCallApply|strictPropertyInitialization|noImplicitThis|useUnknownInCatchVariables)\"\s*:\s*false\b
+    message: "A strict compiler flag is set to false in tsconfig, so type errors and unsafe implicit any pass the build (CWE-710). Remove the override or enable the flag."
+  - regex: \"noImplicitUseStrict\"\s*:\s*true\b
+    message: "noImplicitUseStrict true stops the compiler from emitting \"use strict\", so CommonJS output runs in sloppy mode (CWE-710)."
+fix: "Set strict true (or remove the false override) and fix the resulting errors, or migrate file by file with // @ts-expect-error."

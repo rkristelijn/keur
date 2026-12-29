@@ -1,0 +1,31 @@
+# Request data passed as the first argument of wkhtmltopdf or wkhtmltoimage (CWE-918). The
+# renderer loads whatever URL or HTML it is given, including internal URLs and file://.
+# Matched: wkhtmltopdf(req.x...), wkhtmltoimage.generate(req.x...) (also a template literal that
+# starts with ${req.x}), and a variable assigned from req.body/query/params and passed as a bare
+# identifier to wkhtmltopdf within 8 lines (the identifier is not tied to the assignment: another
+# variable can be a false positive).
+# Not matched: request values only used in the options, literal first arguments, helper
+# functions that wrap the call (needs data flow: semgrep express-wkhtmltopdf-injection).
+# Catalogue D05-026 and D05-028; mestjs fixtures/catalogue/D05-026 and D05-028.
+# Real repos (122): 0 hits, so precision is shown on fixtures only.
+id: KEUR-NODE-287
+title: Request data passed to wkhtmltopdf or wkhtmltoimage
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 8
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \bwkhtmltoimage\s*\.\s*generate\s*\(\s*[`'"]?(?:\$\{\s*)?(?:req|request)\s*\.\s*(?:query|body|params)\b
+    message: "Request data is the first argument of wkhtmltoimage.generate, so a caller can render internal URLs or local files (CWE-918)."
+  - regex: \bwkhtmltopdf\s*\(\s*[`'"]?(?:\$\{\s*)?(?:req|request)\s*\.\s*(?:query|body|params)\b
+    message: "Request data is the first argument of wkhtmltopdf, so a caller can render internal URLs or local files (CWE-918)."
+  - regex: (?s)\b(?:const|let|var)\s+\w+\s*=\s*(?:req|request)\s*\.\s*(?:query|body|params)\b[^;\n]*;?[\s\S]{0,500}?\bwkhtmltopdf\s*\(\s*[A-Za-z_$][\w$]*\s*[,)]
+    message: "A value taken from the request is passed to wkhtmltopdf, so a caller can render internal URLs or local files (CWE-918)."
+fix: "Render a fixed template and escape request values into it, or map the input to an allowlisted URL."

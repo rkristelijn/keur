@@ -1,0 +1,25 @@
+# A jose JWT.sign(payload, key) call whose payload is a bare identifier, typically a function
+# parameter (CWE-200). Whatever the caller puts in the object is signed and sent to the client, so
+# password hashes, roles and internal ids leak into a token anyone can read. Matched in files that
+# mention jose: JWT.sign( followed by a plain identifier and a comma. Not matched: object
+# literals (the safe form, claims chosen one by one), jsonwebtoken's jwt.sign (a different library
+# and API), payloads assembled in a variable (a local const claims = {...} is also matched: that
+# is an accepted false positive, review it), SignJWT builder calls.
+# Real repositories (122): 0 hits, precision on real code is unmeasured.
+# Catalogue D06-103; mestjs fixtures/catalogue/D06-103.
+id: KEUR-NODE-306
+title: jose JWT.sign signs a bare variable or parameter as the payload
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: jose
+patterns:
+  - regex: \bJWT\s*\.\s*sign\s*\(\s*[A-Za-z_$][\w$]*\s*,
+    message: "A variable is passed whole as the JWT payload, so every field the caller adds is signed and readable by the client (CWE-200). Build the payload from chosen claims."
+fix: "Sign an object literal with chosen claims: JWT.sign({ sub: user.id, role: user.role }, key)."

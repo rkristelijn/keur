@@ -1,0 +1,30 @@
+# A regex literal used with .test() to validate input is not anchored to the whole value, or its
+# alternation splits the anchors (CWE-185, CWE-20). /^admin|user$/ means (^admin)|(user$), so
+# 'administrator-evil' and 'xuser' pass; /https?:\/\/example\.com/ also accepts
+# https://evil.test/?https://example.com; /example\.com$/ accepts evilexample.com.
+# Matched, only as regex literals directly followed by .test(: ^a|b$ with the top-level | between the
+# anchors and no group; a URL regex starting with https? and no leading anchor; a host regex ending
+# in $ that starts with a name character (not a dot or an anchor). A plain unanchored alternation
+# such as /png|jpg/.test(x) is not matched: it cannot be told from a legitimate search.
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-119; mestjs fixtures/catalogue/D02-119.
+id: KEUR-NODE-228
+title: Validation regex not anchored or alternation splits the anchors
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: /\^[^/()\[\]\s]*\|[^/()\[\]\s]*\$/[dgimsuy]*\s*\.\s*test\s*\(
+    exclude: \\s[+*]|\|\^
+    message: "The | splits the anchors: /^a|b$/ means (^a)|(b$), so text can be embedded around either side (CWE-185). Group the alternation: /^(a|b)$/."
+  - regex: (?:^|[^\w$\)\]/])/https\?:\\/\\/[^/\s]+/[dgimsuy]*\s*\.\s*test\s*\(
+    message: "A URL regex without a leading ^ matches anywhere in the value, so https://evil.test/?https://example.com passes (CWE-185). Anchor it with ^ and end it with (/|$)."
+  - regex: (?:^|[^\w$\)\]/])/[A-Za-z0-9][\w-]*(?:\\\.[\w-]+)*\\\.(?:com|org|net|io|nl|eu|co|dev|app)\$/[dgimsuy]*\s*\.\s*test\s*\(
+    message: "A host regex ends in $ but has no leading anchor or dot, so evilexample.com passes (CWE-185). Use /(^|\.)example\.com$/."
+fix: "Anchor the whole value (^...$) and group alternations: /^(a|b)$/."

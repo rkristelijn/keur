@@ -1,0 +1,28 @@
+# An Express route defined by a RegExp, or a string route with two parameters in one path segment
+# (CWE-1333). path-to-regexp turns '/:from-:to' and '/:a:b' into a regex whose backtracking is
+# quadratic on crafted input (CVE-2024-45296 family); a hand-written RegExp route such as
+# /^\/files\/([\w-]+\/?)+$/ can carry catastrophic nesting. Both run on every request that reaches
+# the route, before any validation.
+# Matched on app/router receivers: a RegExp literal as first argument, and a string route whose
+# segment holds two :params joined by nothing, -, . or _. Not matched: one parameter per segment
+# ('/range/:from/:to'), regex literals used elsewhere (validators), routes registered through
+# another name for the router.
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-085; mestjs fixtures/catalogue/D02-085.
+id: EX-SEC-225
+title: Express route with a RegExp or two parameters in one segment
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:app|router|server|api|\w+Router|\w+Routes?)\s*\.\s*(?:get|post|put|patch|delete|all|use|head|options)\s*\(\s*/[^/*]
+    message: "An Express route is a RegExp literal. A nested quantifier in it can backtrack catastrophically on crafted URLs (CWE-1333). Use a string path."
+  - regex: \b(?:app|router|server|api|\w+Router|\w+Routes?)\s*\.\s*(?:get|post|put|patch|delete|all|use|head|options|route)\s*\(\s*['"`][^'"`]*:\w+[-._]?:\w+
+    message: "An Express route has two parameters in one path segment. path-to-regexp builds a regex that backtracks quadratically on crafted URLs (CWE-1333). Keep one parameter per segment."
+fix: "Use string routes with one parameter per segment and validate the value in the handler."

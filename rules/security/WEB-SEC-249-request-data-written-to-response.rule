@@ -1,0 +1,26 @@
+# Request data written straight into the response (reflected XSS, CWE-79). res.send, res.write
+# or res.end with req.query, req.params, req.body, req.headers or req.cookies in the argument.
+# Block scope: only handler functions (a parameter list that starts with req, request or ctx)
+# are checked, and a handler is not flagged when it sets a plain content type (text/plain,
+# application/json) or calls res.json / res.sendStatus / res.status().json. Accepted false
+# negatives: data copied to a local variable first and sent later (needs data flow, use
+# semgrep or CodeQL taint), and a handler with a non-HTML type set elsewhere.
+# Catalogue D03-037; mestjs fixtures/catalogue/D03-037. Real repos: see report.
+id: WEB-SEC-249
+title: Request data written to the response without escaping
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ test-node/ .spec. .test. .yarn/ vendor/
+  content_contains: res
+patterns:
+  - regex: \(\s*_?(?:req|request|ctx)\b[^)]*\)[^{;]*\{
+    message: "Request data is written into the response with res.send or res.write. With an HTML content type this is reflected XSS (CWE-79)."
+block_inner: text/plain|application/json|\bres\s*\.\s*(?:json|jsonp|sendStatus|download|sendFile|render)\s*\(|\bescape(?:Html|HTML)?\s*\(|\bsanitize\w*\s*\(
+block_trigger: \bres\s*\.\s*(?:send|write|end)\s*\([^;]*\breq(?:uest)?\s*\.\s*(?:query|params|body|headers|cookies)\b
+fix: "Return JSON (res.json), set Content-Type to text/plain, render through a template that escapes, or HTML-encode the value."

@@ -1,0 +1,25 @@
+# Cross-Origin-Resource-Policy set to cross-origin on a route that serves private data (CWE-693).
+# helmet's default is same-origin; cross-origin lets any other site embed the response.
+# Matched: a router/app use() call whose path names private data (private, internal, admin,
+# account, invoice, user, secure, api) and mounts helmet with crossOriginResourcePolicy cross-origin.
+# Deliberately not matched: cross-origin on public assets (logo, static, public, cdn, images) and a
+# global helmet cross-origin policy, which cannot be told from a public site without a view of what
+# is served (accepted false negatives, human review). Whole-app disable is KEUR-NODE-360.
+# Catalogue D09-048; mestjs fixtures/catalogue/D09-048.
+# Real-repo result: see KEUR-NODE-362 in the batch report (out/d09-headers-runtime.tsv).
+id: KEUR-NODE-362
+title: helmet Cross-Origin-Resource-Policy cross-origin on a private route
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: crossOriginResourcePolicy
+patterns:
+  - regex: \.use\s*\(\s*['"`][^'"`]*(?:private|internal|admin|account|invoice|user|secure|api)[^'"`]*['"`]\s*,\s*helmet\s*\([^)]*crossOriginResourcePolicy\s*:\s*\{\s*policy\s*:\s*['"]cross-origin['"]
+    message: "A private route sends Cross-Origin-Resource-Policy cross-origin, so other sites can embed its responses (CWE-693)."
+fix: "Use policy same-origin or same-site for private data; keep cross-origin for routes that are meant to be embedded, such as a public logo."

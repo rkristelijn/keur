@@ -1,0 +1,33 @@
+# Install configuration that fetches dependencies over plain http, ftp or git://, or with TLS
+# checks off (CWE-319). A man in the middle can swap the package. Matched: .npmrc registry= (also
+# scoped) with http://, strict-ssl=false; a package.json or lockfile dependency URL that is an
+# http/ftp/git tarball or git source; a package.json script that runs curl or wget on an http://
+# URL. http://localhost and 127.x are not matched; a homepage or repository URL in package.json
+# is not a dependency and is not matched. A lockfile that is not npm or yarn classic is an
+# accepted false negative. Catalogue D11-048; mestjs fixtures/catalogue/D11-048.
+# Better detector for the data-flow part: CodeQL js/insecure-dependency.
+# Real-repo result: 2 hits (one git:// dependency in a vendored component), 0 false positives after excluding repository/url keys and localhost.
+id: SCA-402
+title: Install config fetches over plain http or with TLS verification off
+category: supply-chain
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.75
+target:
+  filenames: .npmrc package.json package-lock.json npm-shrinkwrap.json yarn.lock
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: ^\s*(?:@[\w.-]+:)?registry\s*=\s*http://(?:[^l1\s]|l[^o]|1[^2])
+    message: "The npm registry is configured with http://, so packages travel unencrypted and can be swapped in transit (CWE-319)."
+  - regex: ^\s*strict-ssl\s*=\s*false\b
+    message: "strict-ssl=false turns off TLS certificate checks for the registry (CWE-319)."
+  - regex: \"[^\"]+\"\s*:\s*\"(?:(?:http|ftp)://[^\"]+(?:\.tgz|\.tar\.gz|\.tar|\.zip)|git\+http://[^\"]+)\"
+    message: "A dependency is fetched from a plain http/ftp URL, so it can be swapped in transit (CWE-319)."
+  - regex: \"[^\"]*(?:[^ly\"]|[^r\"]y)\"\s*:\s*\"git://
+    message: "A dependency is fetched over the unauthenticated git:// protocol (CWE-319)."
+  - regex: \"[^\"]*\b(?:curl|wget)\b[^\"]*\shttp://(?:[^l1\"\s]|l[^o]|1[^2])[^\"]*\"
+    message: "A package.json script downloads over plain http://, so the payload can be swapped in transit (CWE-319)."
+  - regex: ^\s*\"?resolved\"?\s*[:\s]\s*\"http://
+    message: "A lockfile entry resolves a package over plain http:// (CWE-319)."
+fix: "Use https:// for the registry and every dependency URL, keep strict-ssl=true, and regenerate the lockfile."

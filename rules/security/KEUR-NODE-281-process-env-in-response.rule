@@ -1,0 +1,24 @@
+# The whole process.env object (or a field holding it) sent in an HTTP response (CWE-200). It
+# leaks every secret in the environment. Matched: res.json(process.env), res.send(process.env),
+# res.json({ env: process.env }) on one line, and return { env: process.env } on one line.
+# Not matched: process.env passed to spawn/exec options (env: process.env without return or a
+# response call), single variables (process.env.APP_VERSION), a copy spread with {...process.env}.
+# Catalogue D05-064; mestjs fixtures/catalogue/D05-064.
+# Real repos (122): 0 hits, so precision is shown on fixtures only.
+id: KEUR-NODE-281
+title: process.env returned in a response
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:res|reply|response|ctx)\s*\.\s*(?:json|send|end|body)\b[^;]*[(:=,{]\s*process\.env\s*[,)}]
+    message: "The whole process.env is written to the response and leaks every secret in the environment (CWE-200)."
+  - regex: \breturn\s*\{[^}]*\b\w+\s*:\s*process\.env\s*[,}]
+    message: "A returned object holds the whole process.env, which a controller then sends to the client (CWE-200)."
+fix: "Return only the specific non-secret values you need, for example process.env.APP_VERSION."

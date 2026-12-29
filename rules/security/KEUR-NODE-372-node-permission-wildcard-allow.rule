@@ -1,0 +1,26 @@
+# The Node.js permission model switched on and then opened with a wildcard (CWE-250):
+# --allow-fs-read=* or --allow-fs-write=* gives the process the whole file system, so the flag
+# --permission protects nothing.
+# Matched: the wildcard allow flags in package.json scripts, shell scripts and JS/TS spawn
+# arguments (also the =/ form). Dockerfile CMD lines are
+# out of scope for keur rules.
+# Deliberately not matched: a start command without --permission (every `node server.js` would
+# fire, human decision per project), relative symlink escapes, npx --node-options.
+# Catalogue D09-097; mestjs fixtures/catalogue/D09-097.
+# Real-repo result: see KEUR-NODE-372 in the batch report (out/d09-headers-runtime.tsv).
+id: KEUR-NODE-372
+title: Node permission model with a wildcard fs allow list
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .json .sh .bash .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ package-lock.json
+  content_contains: --allow-fs
+patterns:
+  - regex: --allow-fs-(?:read|write)=(?:\*|/)(?:["'\s,\]]|$)
+    message: "The permission model allows the whole file system (--allow-fs-read/write=*), so --permission gives no protection (CWE-250)."
+fix: "List only the directories the app needs, for example --allow-fs-read=/app --allow-fs-write=/app/tmp."

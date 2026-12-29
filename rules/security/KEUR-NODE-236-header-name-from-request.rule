@@ -1,0 +1,24 @@
+# The HTTP header name, not just its value, comes from the request (CWE-113, CWE-915).
+# res.setHeader(req.query.name, v) lets the caller choose which header is set: Set-Cookie,
+# Location, Content-Security-Policy, or an invalid name that throws. The value-from-request shape
+# is KEUR BE-SEC-014; this rule is the name-from-request shape, which that rule cannot tell apart.
+# Matched: setHeader/header/set/append/writeHead/removeHeader whose first argument starts with req.*,
+# also wrapped in String(). Not matched: the name copied to a variable first (semgrep taint), a
+# constant name with a request-derived value (a different flaw), a Map lookup.
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-029 (header half; the property half is KEUR-NODE-013); mestjs fixtures/catalogue/D02-029.
+id: KEUR-NODE-236
+title: HTTP header name taken from the request
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:res|response|reply|ctx\.response)\s*\.\s*(?:setHeader|header|set|append|removeHeader|getHeader)\s*\(\s*(?:String\s*\(\s*)?(?:req|request|ctx\.request)\s*\.\s*(?:query|params|body|headers)\b
+    message: "The response header name comes from the request, so the caller picks which header is set (Set-Cookie, Location, CSP) (CWE-113). Use a constant name or an allow-list."
+fix: "Use a constant header name, or map the request value through an allow-list or a Map."

@@ -1,0 +1,21 @@
+# package.json with "license": "UNLICENSED" but without "private": true (CWE-1059). UNLICENSED
+# says nobody may use the code, yet without private npm will still publish it. The whole file is
+# the block (opening brace in column 0). Catalogue D12-075; mestjs fixtures/catalogue/D12-075.
+# Real repos (122): 8 hits, all UNLICENSED without private, 0 false positives.
+id: SCA-423b
+title: UNLICENSED package.json without private true
+category: supply-chain
+severity: info
+engine: block-absence
+action: advisory
+confidence: 0.4
+target:
+  filenames: package.json
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ fixtures/ vendor/ .yarn/
+  content_contains: UNLICENSED
+patterns:
+  - regex: ^\{
+    message: "license is UNLICENSED but the package is not marked \"private\": true, so it can still be published (CWE-1059)."
+block_trigger: \"license\"\s*:\s*\"UNLICENSED\"
+block_inner: \"private\"\s*:\s*\"?true\"?
+fix: "Add \"private\": true, or choose a real license."

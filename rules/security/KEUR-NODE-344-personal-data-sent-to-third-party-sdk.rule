@@ -1,0 +1,28 @@
+# Whole user objects, passwords, tokens or emails are sent to an analytics or error-tracking SDK
+# (CWE-359). Third parties then hold personal data and secrets outside the retention rules.
+# Matched on one line: Sentry.setUser(user | req.user | session.user | currentUser), a Sentry call
+# with an extra/contexts/tags object containing password, token or secret, and
+# analytics|segment|mixpanel|posthog|amplitude|rudderstack identify/track/people.set calls whose
+# arguments contain email, password, token, ssn or secret.
+# Not matched: an object built on an earlier line, SDK wrappers with other names, minimal fields
+# such as id, plan, role (those are the safe form).
+# Catalogue D08-094; mestjs fixtures/catalogue/D08-094.
+id: KEUR-NODE-344
+title: Whole user object, secret or email sent to analytics or Sentry
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \bSentry\s*\.\s*setUser\s*\(\s*(?:user|req\.user|request\.user|session\.user|currentUser|account|customer)\s*\)
+    message: "The whole user object is attached to Sentry events, including email and tokens (CWE-359). Send only the id."
+  - regex: \bSentry\s*\.\s*(?:captureException|captureMessage|setContext|setExtra|setExtras|withScope|setTag)\b[^;]*\b(?:password|passwd|secret|token|apiKey|authorization)\b
+    message: "A password, token or secret is sent to Sentry as event context (CWE-359)."
+  - regex: \b(?:analytics|segment|mixpanel|posthog|amplitude|rudderstack|heap|ga|gtag)\s*\.\s*(?:identify|track|people\.set|capture|setUserProperties)\s*\([^;]*\b(?:email|password|passwd|token|ssn|secret|phone)\b
+    message: "An email, password, token or other personal field is sent to a third-party tracker (CWE-359). Send an opaque id."
+fix: "Send only an opaque user id and non-identifying properties to third-party services; scrub fields in beforeSend."

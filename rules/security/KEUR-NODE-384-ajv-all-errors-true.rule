@@ -1,0 +1,23 @@
+# Ajv built with allErrors: true (CWE-400). Ajv then keeps validating after the first error and
+# collects all of them, so one crafted payload with many invalid fields makes the validator do
+# unbounded work and allocate a large error list. Matched: allErrors: true as an option, inline
+# or in a settings object, including Fastify customOptions.
+# Not matched: allErrors false or absent, comments. A file that is not about request data (a
+# config validator) is an accepted false positive, since one line cannot tell the two apart.
+# Catalogue D10-020; mestjs fixtures/catalogue/D10-020.
+# Real repos (122): 3 hits, new Ajv({ allErrors: true }) in two schema validators of one service family; true positives of the shape.
+id: KEUR-NODE-384
+title: Ajv allErrors true
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \ballErrors\s*:\s*true\b
+    message: "Ajv allErrors true collects every validation error, so one crafted payload can cost unbounded time and memory (CWE-400). Leave it off for request data."
+fix: "Remove allErrors (default false) for request validation, or cap the input size and depth before validating."

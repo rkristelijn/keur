@@ -1,0 +1,28 @@
+# Cloud storage made public from application or CDK code (CWE-732): an S3 ACL public-read /
+# public-read-write (AWS SDK PutObject, PutBucketAcl, CreateBucket) or the CDK property
+# publicReadAccess: true. Public listing or write access exposes everything in the bucket.
+# Matched: ACL: 'public-read' | 'public-read-write' | 'authenticated-read' and publicReadAccess: true,
+# in TypeScript and JavaScript. Deliberately not matched: Terraform and CloudFormation (IAC-SEC-020
+# and other teams own them), bucket policies with Principal * (needs JSON policy parsing), GCS
+# allUsers and R2 public settings (config outside the code), and a missing block-public-access
+# setting (absence needs a view of the account).
+# Public-read on purpose (a static website bucket) is an accepted false positive.
+# Catalogue D09-106; mestjs fixtures/catalogue/D09-106.
+# Real-repo result: see KEUR-NODE-371 in the batch report (out/d09-headers-runtime.tsv).
+id: KEUR-NODE-371
+title: S3 bucket or object made public (public-read ACL, publicReadAccess)
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \bACL\s*:\s*(?:['"`]|(?:\w+\.)*ObjectCannedACL\.|(?:\w+\.)*BucketCannedACL\.)?(?:public-read(?:-write)?|authenticated-read|PublicRead(?:Write)?|AuthenticatedRead|PUBLIC_READ(?:_WRITE)?)\b
+    message: "The ACL makes the bucket or object publicly readable or writable, so its data is exposed (CWE-732)."
+  - regex: \bpublicReadAccess\s*:\s*true\b
+    message: "publicReadAccess: true makes every object in the bucket world readable (CWE-732)."
+fix: "Keep buckets private (ACL private, blockPublicAccess BLOCK_ALL) and serve public files through CloudFront with an origin access control or through presigned URLs."

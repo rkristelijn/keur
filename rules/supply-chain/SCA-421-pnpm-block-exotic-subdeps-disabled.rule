@@ -1,0 +1,21 @@
+# pnpm-workspace.yaml sets blockExoticSubdeps: false (CWE-829). The default (true) stops
+# transitive dependencies from resolving to git repositories or tarball URLs, which bypass the
+# registry and its provenance. Setting false turns the protection off. Not matched: the setting
+# absent (default is safe) and a direct git dependency (see SCA-422).
+# Catalogue D12-025; mestjs fixtures/catalogue/D12-025.
+# Real repos (122): 0 hits.
+id: SCA-421
+title: pnpm blockExoticSubdeps disabled
+category: supply-chain
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  filenames: pnpm-workspace.yaml
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ fixtures/ vendor/
+patterns:
+  - regex: ^\s*blockExoticSubdeps\s*:\s*["']?false\b
+    message: "blockExoticSubdeps: false lets transitive dependencies come from git repositories or tarball URLs (CWE-829)."
+fix: "Remove the setting (default true) or set blockExoticSubdeps: true."

@@ -1,0 +1,24 @@
+# express.static (or serve-static) configured to serve dot files, or the project root (CWE-538).
+# A request for /.git/config then returns repository data and /.env returns secrets.
+# Matched: dotfiles: 'allow', and express.static / serveStatic on '.', './' or __dirname
+# alone. Not matched: a Dockerfile COPY . . without a .dockerignore for .git (a line rule cannot
+# see the ignore file), static roots built from variables, dotfiles: 'ignore' or 'deny'.
+# Catalogue D05-068; mestjs fixtures/catalogue/D05-068.
+# Real repos (122): 0 hits, so precision is shown on fixtures only.
+id: KEUR-NODE-288
+title: Static file server allows dotfiles or serves the project root
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \bdotfiles\s*:\s*['"`]allow['"`]
+    message: "dotfiles: 'allow' makes the static server return files such as .git/config and .env (CWE-538)."
+  - regex: \b(?:express\s*\.\s*static|serveStatic|static)\s*\(\s*(?:['"`]\.{1,2}\/?['"`]|__dirname|process\.cwd\(\))\s*[,)]
+    message: "The static server serves the project root, so source, .git and .env are reachable (CWE-538). Serve a dedicated public directory."
+fix: "Serve a dedicated public directory and keep dotfiles: 'ignore' (the default)."

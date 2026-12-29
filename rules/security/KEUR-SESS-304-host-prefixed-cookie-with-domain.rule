@@ -1,0 +1,25 @@
+# A cookie named __Host-... that also sets a Domain attribute (CWE-614). The browser rejects a
+# __Host- cookie with a Domain, so the cookie is silently never stored and the session breaks or
+# falls back to something weaker. Matched: a '__Host-' name followed within 4 lines by domain:
+# in the same options object (closing brace not crossed). Not matched: a name and options in
+# different functions, Domain set by a framework default.
+# Real repositories (122): 0 hits, precision on real code is unmeasured.
+# Catalogue D06-058; mestjs fixtures/catalogue/D06-058.
+id: KEUR-SESS-304
+title: __Host- prefixed cookie sets a Domain
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: __Host-
+patterns:
+  - regex: ['"`]__Host-[^'"`]*['"`][^{}]*\{[^{}]*\bdomain\s*:
+    message: "A __Host- cookie must not set a Domain: the browser rejects the cookie (CWE-614). Remove domain and keep Path=/ and Secure."
+fix: "Drop the domain option, or rename the cookie to __Secure- when subdomains need it."

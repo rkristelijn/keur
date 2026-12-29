@@ -1,0 +1,30 @@
+# A method or handler is looked up with a request value as the key and called (CWE-94).
+# obj[req.query.method](arg) lets the caller pick any property: constructor reaches Function,
+# so the call becomes code execution; handlers[req.body.name].call(...) runs any function in the
+# table or any inherited member. Matched: obj[req.x.y]( or .call( / .apply( / .bind( directly on
+# the lookup, and the two-step form (fn = obj[req.x.y]; ... fn.call(/apply() within about 120
+# characters.
+# Not matched (accepted false negatives): a key held in a variable (const name = req.query.m;
+# obj[name]()), which needs data flow; a lookup guarded by an allowlist earlier in the function
+# is still matched, add keur:ignore there or use Object.hasOwn plus a Map.
+# Catalogue D01-061; mestjs fixtures/catalogue/D01-061.
+# Real repos (122, d01-injection-a scan): no hits in 122 repos (fixtures only).
+id: KEUR-NODE-206
+title: Method or handler looked up by a request value and called
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015.
+patterns:
+  - regex: [\w$)\]]\s*\[\s*(?:req|request|ctx\.request)\.(?:query|body|params)\b[^\]\n]*\]\s*(?:\(|\.(?:call|apply|bind)\s*\()
+    message: "A method is looked up with a request value and called, so the caller can reach constructor and other inherited members (CWE-94)."
+  - regex: =\s*[\w$.]+\s*\[\s*(?:req|request|ctx\.request)\.(?:query|body|params)\b[^\]\n]*\]\s*;?[\s\S]{0,120}?\b[\w$]+\.(?:call|apply|bind)\s*\(
+    message: "A handler is looked up with a request value and then called, so the caller can reach constructor and other inherited members (CWE-94)."
+fix: "Check the name against a fixed allowlist (a Set or Object.hasOwn on your own table) before the lookup, or map the request value through a switch."

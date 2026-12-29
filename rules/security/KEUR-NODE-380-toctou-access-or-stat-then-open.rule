@@ -1,0 +1,27 @@
+# Check-then-open on a file by name (CWE-367). fs.access / stat / lstat (callback, sync or
+# promise) followed by readFile, open, unlink, writeFile and similar within 6 lines: the file
+# can be swapped for a symlink between the check and the use. Matched: a stat-family check and
+# a use of the fs API in one window. The existsSync-in-if form is KEUR-NODE-012.
+# Not matched: checks on a directory followed by an open with flags wx, existsSync (012), a
+# check on one path and an open of another (the pattern cannot compare the names: accepted
+# false positive), stat used only for size or mtime.
+# Catalogue D10-049; mestjs fixtures/catalogue/D10-049.
+# Real repos (122): 5 hits at first, 1 after fixes (stat used as a type check and an ipc handler window were false positives, now excluded); the remaining hit is a true access-then-readFile.
+id: KEUR-NODE-380
+title: TOCTOU - fs.access or stat check followed by open, read or unlink
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.5
+within: window
+window: 6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ __tests__/ __mocks__/
+patterns:
+  - regex: (?s)\bfs(?:\.promises)?\s*\.\s*(?:access|accessSync|stat|statSync|lstat|lstatSync)\s*\([\s\S]{0,200}?\bfs(?:\.promises)?\s*\.\s*(?:readFile|readFileSync|open|openSync|unlink|unlinkSync|writeFile|writeFileSync|appendFile|appendFileSync|createReadStream|createWriteStream|rm|rmSync)\s*\(
+    exclude: \bis(?:Directory|File)\s*\(|\bipcMain\b|\bflag\s*:\s*['"]wx['"]|\b(?:size|mtime|mtimeMs)\b
+    message: "A file is checked with access or stat and then opened by the same name, so it can change in between (CWE-367). Open it directly and handle the error."
+fix: "Skip the check: open the file and handle ENOENT or EACCES, or use the wx flag for exclusive creation."

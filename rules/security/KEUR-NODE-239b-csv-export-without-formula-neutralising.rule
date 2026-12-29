@@ -1,0 +1,26 @@
+# A file that writes CSV never neutralises cells that start with = + - @ tab or NUL (CWE-1236).
+# A spreadsheet runs such a cell as a formula, so a user's name field of =HYPERLINK(...) or
+# =cmd|' /C calc'!A0 attacks whoever opens the export.
+# File level: the file imports csv-stringify (239b) or sends a text/csv response (239c: Content-Type text/csv; json2csv, fast-csv and csv-writer files are not selected, accepted false negatives; a bare "csv" gate matched 82 parser files in 122 real repos) and no line has a neutralising idiom: a character class
+# with = + - @, a startsWith check on those characters, or a function named escapeCsv,
+# sanitizeCsv, csvSafe, neutralize, formulaInjection. Neutralising done in a library
+# option (for example escapeFormulae in fast-csv) counts. A neutraliser in another file is an
+# accepted false positive.
+# Real repos (122): 2 hits (csv-parse file, jest config), both false positives; advisory.
+# Catalogue D02-106; mestjs fixtures/catalogue/D02-106.
+id: KEUR-NODE-239b
+title: csv-stringify export without neutralising formula cells
+category: security
+severity: info
+engine: absence
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: csv-stringify
+patterns:
+  - regex: \[=\+|\[\+=|\[=\\?\+\\?-@|\[=@|\[@=|\[-=|\[=-|startsWith\s*\(\s*['"][=+@\-]|escapeFormulae|(?i:escape|sanit\w*|neutral\w*|safe)\w*(?:csv|cell|formula)|(?i:csv)\w*(?:escape|sanit\w*|safe|neutral\w*)|formula
+    message: "The CSV export never neutralises cells starting with = + - @ tab or NUL, so a spreadsheet runs user data as a formula (CWE-1236). Prefix such cells with a single quote."
+fix: "Prefix cells that start with = + - @ tab or NUL with a single quote before writing them."

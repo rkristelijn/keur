@@ -1,0 +1,26 @@
+# The owner or tenant id of a query is taken from the request instead of the session (CWE-639).
+# Matches a property such as userId, ownerId, tenantId, orgId, accountId or createdBy that is set
+# directly from req.body / req.query / req.params, or a tenant id from an x-tenant / x-org header.
+# A caller then reads or changes the objects of another user or tenant by sending a different id.
+# Not matched: an id that is copied into a variable first (needs data flow, AI review or a taint
+# rule), the id of the object itself (id: req.params.id, see KEUR-NODE-260b), and ids from req.user,
+# req.session or req.auth. Admin routes that take a user id from the URL on purpose are accepted
+# false positives, hence the low confidence.
+# Catalogue D04-046, D04-047; mestjs fixtures/catalogue/D04-046 and D04-047.
+id: KEUR-NODE-260
+title: Owner or tenant id in a query taken from the request
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:user_?[Ii]d|owner_?[Ii]d|author_?[Ii]d|created_?[Bb]y|tenant_?[Ii]d|org_?[Ii]d|organi[sz]ation_?[Ii]d|account_?[Ii]d|company_?[Ii]d|workspace_?[Ii]d|customer_?[Ii]d)\s*:\s*(?:req|request|ctx\.request)\.(?:body|query|params)\.\w+
+    message: "An owner or tenant id is taken from the request, so a caller can address another user's or tenant's data (CWE-639). Take it from the authenticated session or token."
+  - regex: \b(?:tenant|org|organi[sz]ation|account|company|workspace)_?[Ii]d\s*:\s*(?:req|request)\.headers?\s*[\[.]
+    message: "A tenant id is taken from a request header, so a caller can pick another tenant (CWE-639). Take it from the authenticated session or token."
+fix: "Scope the query by the id of the authenticated principal (req.user.id, req.session.tenantId), not by a value the client sends."

@@ -1,0 +1,25 @@
+# eval() called with something other than a plain string literal (CWE-95). The argument is a
+# variable, a call, a concatenation or a template with ${}: whatever reaches it runs with the
+# full rights of the process. Matched: eval( followed by a non-quote start, or by a string
+# literal that continues with + or a template literal with ${}.
+# Not matched (accepted false negatives): indirect eval ((0, eval)(x), globalThis.eval(x)),
+# eval of a variable that holds a literal, and method calls named eval (page.eval, redis.eval,
+# db.eval: the dot before the name excludes them). A plain eval('2 + 2') is not matched.
+# Catalogue D01-055; mestjs fixtures/catalogue/D01-055.
+# Real repos (122, d01-injection-a scan): 64 unique hits, almost all in vendored third-party libraries (dojo, prototype, requirejs, SlickGrid); one first-party, a real eval(expression) in matrix-pricing-engine. No false positives found.
+id: KEUR-NODE-200
+title: eval called with a non-literal argument
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+skip_strings: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015. .min.js .min.mjs .bundle.js bower_components/ /static/js/ /public/js/
+patterns:
+  - regex: (?:^|[^\w$.])eval\s*\(\s*(?:[^\s'"`),]|'[^'\n]*'\s*\+|"[^"\n]*"\s*\+|`[^`\n]*\$\{)
+    message: "eval is called with a non-literal argument, so whatever reaches it runs as code in this process (CWE-95)."
+fix: "Remove eval: use a lookup table of functions, JSON.parse for data, or a parser for expressions."

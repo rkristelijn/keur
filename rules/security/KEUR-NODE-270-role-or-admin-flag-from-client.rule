@@ -1,0 +1,28 @@
+# A role or admin flag read from a client-controlled request value inside an authorization test
+# (CWE-807). Matched: an if over req.body / req.query / req.cookies .isAdmin, .role, .roles,
+# .admin; a comparison of those with a literal; a header such as x-role, x-user-role, x-admin
+# compared or tested. Anyone can send those values.
+# Not matched: the value copied to a variable first, the value only echoed or stored (the safe
+# fixture reads req.body.isAdmin into a variable and checks the session), `const { role } = req.body`
+# for registration (mass assignment is KEUR-NEST-010 and relatives), values from req.user, req.auth
+# or a verified token. Unverified jwt.decode payloads need data flow (AI review or a taint rule).
+# Catalogue D04-070; mestjs fixtures/catalogue/D04-070.
+id: KEUR-NODE-270
+title: Role or admin flag from a client-controlled request value in an authorization test
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:if|while)\s*\(\s*!*\s*(?:req|request)\.(?:body|query|cookies)\.(?:is_?[Aa]dmin|admin|role|roles|is_?[Ss]uper_?[Uu]ser|is_?[Ss]taff)\b
+    message: "The authorization decision reads a role or admin flag from the request body, query or cookie. The client can send any value (CWE-807). Read it from the session or a verified token."
+  - regex: \b(?:req|request)\.(?:body|query|cookies)\.(?:is_?[Aa]dmin|admin|role|is_?[Ss]uper_?[Uu]ser)\s*[!=]==?\s*(?:true|['"`](?:admin|true|1|owner|superuser)['"`])|['"`](?:admin|true|owner)['"`]\s*[!=]==?\s*(?:req|request)\.(?:body|query|cookies)\.(?:is_?[Aa]dmin|admin|role)
+    message: "A role or admin flag from the request is compared with a literal. The client can send any value (CWE-807). Read it from the session or a verified token."
+  - regex: \b(?:req|request)\.headers?\s*(?:\[\s*['"`]|\.)x-?(?:user-?)?(?:role|roles|admin|is-?admin|permissions?)['"`\]]?\s*(?:[!=]==?|\)|\s*&&|\s*\|\|)|\b(?:if|while)\s*\(\s*!*\s*(?:req|request)\.headers?\s*\[\s*['"`]x-(?:user-)?(?:role|admin|is-admin)['"`]\s*\]
+    message: "The authorization decision reads a role from a request header. The client can send any value (CWE-807). Read it from the session or a verified token."
+fix: "Take the role from req.user / req.session or from claims of a token whose signature was verified."

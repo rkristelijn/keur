@@ -1,0 +1,26 @@
+# Request data is run through vm2 (CWE-94). vm2 is unmaintained and has known sandbox escapes
+# (CVE-2023-37466 and others), so code from a request reaches the host process. Matched in files
+# that mention vm2: .run( / .runFile( with a request value as first argument, and new VMScript /
+# VM / NodeVM given a request value as first argument.
+# Not matched (accepted false negatives): code copied to a variable first (data flow). Importing
+# vm2 at all is KEUR-NODE-020. A request value as the sandbox is KEUR-NODE-205.
+# Catalogue D01-065; mestjs fixtures/catalogue/D01-065.
+# Real repos (122, d01-injection-a scan): no hits in 122 repos (fixtures only).
+id: KEUR-NODE-204b
+title: Request data run through vm2
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015.
+  content_contains: vm2
+patterns:
+  - regex: \.run\s*\(\s*(?:String\s*\(\s*)?(?:req|request|event|ctx\.request)\.
+    message: "Request data is run through vm2, whose sandbox has known escapes (CWE-94)."
+  - regex: \bnew\s+(?:VMScript|VM|NodeVM)\s*\(\s*(?:String\s*\(\s*)?(?:req|request|event|ctx\.request)\.
+    message: "Request data is passed as code or options to vm2 (CWE-94)."
+fix: "Do not run request data as code. vm2 is deprecated; use isolated-vm or a separate process."

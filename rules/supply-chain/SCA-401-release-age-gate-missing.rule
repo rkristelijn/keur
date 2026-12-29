@@ -1,0 +1,22 @@
+# A package manager config file that sets no release age gate at all (CWE-1357). Without
+# min-release-age (npm 11.10+), minimumReleaseAge (pnpm 10.16+) or npmMinimalAgeGate (Yarn
+# 4.10+), a version published minutes ago is installed. Advisory only: the gate may live in a
+# sibling file (a pnpm repo keeps it in pnpm-workspace.yaml, not .npmrc), and projects without
+# these files are not flagged. A bun or deno gate (bunfig.toml, --minimum-dependency-age) is not
+# seen. Catalogue D11-100, D11-101; mestjs fixtures/catalogue/D11-100, D11-101.
+# Real-repo result: 58 hits in .npmrc, pnpm-workspace.yaml and .yarnrc.yml files; true as written (no gate in that file) but some are pnpm repos where the gate would sit in another file, so the rule is advisory.
+id: SCA-401
+title: Package manager config sets no release age gate
+category: supply-chain
+severity: info
+engine: absence
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  filenames: .npmrc pnpm-workspace.yaml .yarnrc.yml
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: ^\s*(?:min-release-age\s*=|minimumReleaseAge\s*:|npmMinimalAgeGate\s*:)
+    message: "No release age gate in this file, so versions published minutes ago can be installed (CWE-1357)."
+fix: "Set min-release-age=7 (.npmrc), minimumReleaseAge: 10080 (pnpm-workspace.yaml) or npmMinimalAgeGate: 7d (.yarnrc.yml)."

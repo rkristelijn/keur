@@ -1,0 +1,27 @@
+# A redirect target is validated with a string test and then used (CWE-601). startsWith('/') accepts
+# //evil.example and /\evil.example, includes('mysite.com') accepts mysite.com.evil.example and
+# ?x=mysite.com, endsWith and indexOf have the same holes. Matched within a 6-line window: an if on
+# <name>.startsWith/includes/indexOf/endsWith(...) followed by res.redirect(<same kind of name>),
+# where the name looks like a user-supplied target (url, target, next, redirect, returnTo, to,
+# dest, continue, callback, back, goto ... possibly with a prefix or suffix).
+# Not matched: other variable names (a fixed local `path` is fine and indistinguishable
+# otherwise), regex tests, and a check that is separated from the redirect by more than 6 lines.
+# Accepted false negative: parsing with new URL and then comparing .hostname with includes.
+# Catalogue D04-038; mestjs fixtures/catalogue/D04-038.
+id: KEUR-NODE-265
+title: Redirect target validated with startsWith, includes, indexOf or endsWith
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?s)\bif\s*\(\s*!?\s*[\w$.]*(?:[Uu]rl|URL|[Tt]arget|[Nn]ext|[Rr]edirect|[Rr]eturn[Tt]o|[Rr]eturn[Uu]rl|[Dd]est|[Cc]ontinue|[Cc]allback|[Bb]ack|[Gg]oto|\bto)\s*\.\s*(?:startsWith|includes|indexOf|endsWith)\s*\([^)]*\)[^{;]{0,40}\)\s*\{?[\s\S]{0,160}?\.redirect\s*\(\s*[\w$.]*(?:[Uu]rl|URL|[Tt]arget|[Nn]ext|[Rr]edirect|[Rr]eturn[Tt]o|[Dd]est|[Cc]ontinue|[Cc]allback|[Bb]ack|[Gg]oto|\bto)\s*[,)]
+    message: "The redirect target is checked with a string test, then used. startsWith('/') accepts //evil.example, includes('host') accepts host.evil.example (CWE-601). Parse with new URL and compare the origin with an allowlist."
+fix: "Parse with new URL(value, base) and compare url.origin (or hostname and protocol) with an allowlist; reject values that start with // or /\."

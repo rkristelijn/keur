@@ -1,0 +1,27 @@
+# A net or tls server whose connection callback never registers an 'error' listener (CWE-248).
+# A socket emits 'error' on reset or timeout; with no listener it is an uncaught exception and
+# the process exits, so one bad client takes the service down. Matched: net.createServer(cb) /
+# tls.createServer(cb) whose callback block has no .on('error' or .once('error' call.
+# Not matched: servers with a named handler function (callback is not an inline block),
+# listeners attached through a helper (accepted false positive), http servers (the http module
+# handles client socket errors itself).
+# Catalogue D10-060; mestjs fixtures/catalogue/D10-060.
+# Real repos (122): 0 hits.
+id: KEUR-NODE-381
+title: net.createServer callback without an error listener on the socket
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.6
+skip_comments: true
+skip_strings: false
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ __tests__/ __mocks__/
+  content_contains: createServer
+patterns:
+  - regex: \b(?:net|tls)\s*\.\s*createServer\s*\((?:[^()]*,\s*)?(?:async\s*)?(?:\(\s*\w+\s*(?::\s*[\w.]+\s*)?\)|\w+)\s*=>\s*\{
+    message: "The connection callback registers no 'error' listener on the socket, so a reset or timeout is an uncaught exception that ends the process (CWE-248)."
+block_inner: \.\s*(?:on|once|addListener)\s*\(\s*['"]error['"]
+fix: "Add socket.on('error', ...) at the top of the callback, and server.on('error', ...) for the server."

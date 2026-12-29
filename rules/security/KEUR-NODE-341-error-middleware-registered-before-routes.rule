@@ -1,0 +1,27 @@
+# An Express error middleware (err, req, res, next) is registered before the routes (CWE-209,
+# CWE-755). Express runs error handlers only for errors raised by what comes before them, so
+# routes added after the handler fall through to the default Express error page (stack trace
+# outside production). Matched within a 15-line window: the four-argument handler, then a
+# later app/router/server .use/.get/.post/... registration with a path.
+# Not matched: handlers that are defined as a named function and mounted elsewhere, mounts of
+# routers through a variable without a path, error handlers in a different file. A missing
+# handler altogether is KEUR-NODE-341b.
+# Catalogue D08-026; mestjs fixtures/catalogue/D08-026.
+id: KEUR-NODE-341
+title: Error middleware registered before routes
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 15
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: next
+patterns:
+  - regex: (?s)\b(?:app|server|router)\s*\.\s*use\s*\(\s*(?:async\s*)?(?:function\s*\w*\s*)?\(\s*(?:err|error|e)\w*\s*(?::\s*\w+)?\s*,\s*\w+\s*(?::\s*\w+)?\s*,\s*\w+\s*(?::\s*\w+)?\s*,\s*\w+\s*(?::\s*\w+)?\s*\)[\s\S]{0,500}?\)\s*;\s*\n\s*(?:app|server|router)\s*\.\s*(?:use|get|post|put|patch|delete|all)\s*\(\s*['"`/]
+    message: "The error middleware is registered before routes, so errors raised by later routes skip it and fall to the default Express error page (CWE-209). Register it last."
+fix: "Move app.use((err, req, res, next) => ...) below every route and router registration."

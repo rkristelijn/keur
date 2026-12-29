@@ -1,0 +1,24 @@
+# A helmet CSP with no report endpoint (CWE-693): violations of the policy are never seen, so a
+# broken policy or an attack goes unnoticed. Hygiene check, advisory only.
+# Block scope: the contentSecurityPolicy: { ... } options must name reportUri or reportTo
+# (kebab-case spellings too). Deliberately not matched: a Reporting-Endpoints header or report-to
+# set elsewhere (accepted false positive), and CSP strings, see KEUR-NODE-364b.
+# Catalogue D09-017; mestjs fixtures/catalogue/D09-017.
+# Real-repo result: see KEUR-NODE-364 in the batch report (out/d09-headers-runtime.tsv).
+id: KEUR-NODE-364
+title: helmet CSP without reportUri or reportTo
+category: security
+severity: info
+engine: block-absence
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: contentSecurityPolicy
+patterns:
+  - regex: \bcontentSecurityPolicy\s*:\s*\{
+    message: "This helmet CSP names no report endpoint (reportUri or reportTo), so violations are never reported (CWE-693)."
+block_inner: (?i)report-?(?:uri|to)\b|reporting-endpoints
+fix: "Add a report endpoint: directives { reportUri: [...] } or reportTo with a Reporting-Endpoints header."

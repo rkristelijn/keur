@@ -1,0 +1,20 @@
+# A sitemap.xml that lists an admin, internal, backup or staging path (CWE-200). Search engines
+# and attackers both read the sitemap, so it becomes a map of what should stay unlisted.
+# Matched on <loc> URLs whose path has a segment named admin, internal, backup, private, staging,
+# debug or dashboard. Not matched: sensitive paths with other names (needs human judgement,
+# accepted false negative). Catalogue D12-071; mestjs fixtures/catalogue/D12-071.
+# Real repos (122): 0 hits (no sitemap.xml with such paths).
+id: WEB-SEC-421
+title: sitemap.xml lists a non-public path
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+target:
+  filenames: sitemap.xml
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ vendor/
+patterns:
+  - regex: (?i)<loc>[^<]*/(?:admin|internal|backup|backups|private|staging|debug|dashboard)(?:/|<|\?|#)
+    message: "The sitemap lists an admin, internal or backup path, which advertises it (CWE-200)."
+fix: "Remove non-public URLs from the sitemap and protect them with authentication instead."

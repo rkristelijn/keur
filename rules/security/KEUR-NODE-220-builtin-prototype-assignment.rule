@@ -1,0 +1,27 @@
+# Application code assigns a member of a built-in prototype, such as Array.prototype.last = fn
+# or Object.defineProperty(Object.prototype, ...) (CWE-1321). Extending a shared prototype
+# changes every object in the process: an enumerable member shows up in for..in loops, an
+# inherited property can shadow a security check (isAdmin) and it collides with future language
+# features. The catalogue item wants the built-ins frozen at startup. Whether a project freezes
+# them cannot be told per file, so this rule flags the visible half: the write itself.
+# Not matched: reads (Array.prototype.slice.call), user classes (Foo.prototype.bar = ...) and
+# Object.freeze(Object.prototype) itself.
+# Real repos (122): 116 hits in 2 repos, mostly ES5 shims (Array.prototype.map = ...) and a Set.prototype helper set; all are the flaw as defined, low exploitability.
+# Catalogue D02-034; mestjs fixtures/catalogue/D02-034.
+id: KEUR-NODE-220
+title: Built-in prototype extended by application code
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.js .min.mjs .bundle.js bower_components/ /static/js/ /public/js/
+patterns:
+  - regex: \b(?:Object|Array|String|Number|Boolean|Function|Date|RegExp|Promise|Map|Set|Symbol|Error)\.prototype\.[A-Za-z_$][\w$]*\s*=[^=]
+    message: "A member of a built-in prototype is assigned. Every object in the process inherits it, which can shadow security checks and breaks for..in loops (CWE-1321)."
+  - regex: \bObject\.defineProperty\s*\(\s*(?:Object|Array|String|Number|Boolean|Function|Date|RegExp)\.prototype\b
+    message: "A property is defined on a built-in prototype. Every object in the process inherits it (CWE-1321)."
+fix: "Use a helper function or a subclass instead, and freeze the built-ins at startup with Object.freeze(Object.prototype) where compatible."

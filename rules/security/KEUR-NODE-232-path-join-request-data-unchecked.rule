@@ -1,0 +1,28 @@
+# Request data passed to path.join or path.resolve in a route handler that never checks the result
+# stays inside the base directory (CWE-22). path.join('/srv/docs', '../../etc/passwd') walks out.
+# Block scope: the handler block (from an app/router route call to its closing brace) contains
+# path.join/path.resolve with req.query, req.params or req.body, and contains none of startsWith,
+# path.relative, isPathInside, sanitize-filename, basename, or a realpath check.
+# Real repos (122): 2 hits, both true (path.resolve with req.params.version in one Express server).
+# Catalogue D02-003; mestjs fixtures/catalogue/D02-003. A string-replace blacklist of ../ is
+# KEUR-NODE-232b. Accepted false negatives: the value copied to a variable first, a handler written
+# as a named function declared elsewhere, the check done in a middleware.
+id: KEUR-NODE-232
+title: Request data in path.join/path.resolve without a containment check
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.6
+skip_comments: true
+skip_strings: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: path
+patterns:
+  - regex: \b(?:app|router|server|api|\w+Router|\w+Routes?)\s*\.\s*(?:get|post|put|patch|delete|all|use)\s*\(.*\{\s*$
+    message: "Request data goes into path.join/path.resolve and the handler never checks that the result stays inside the base directory (CWE-22). Check startsWith(base + path.sep) on the resolved path."
+block_trigger: \bpath\s*\.\s*(?:join|resolve)\s*\([^)]*\b(?:req|request)\s*\.\s*(?:query|params|body)\b
+block_inner: \bstartsWith\s*\(|\bpath\s*\.\s*relative\s*\(|\bisPathInside\b|\bbasename\s*\(|\bsanitize\w*\(|\brealpath\w*\(|\bsendFile\s*\([^)]*\broot\b
+fix: "Resolve the path, then require resolved.startsWith(path.resolve(base) + path.sep), or use sendFile with the root option."

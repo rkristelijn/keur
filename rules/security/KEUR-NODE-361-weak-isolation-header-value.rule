@@ -1,0 +1,36 @@
+# A security header set to its weak value (CWE-693), by hand or through a helmet option:
+#   Cross-Origin-Opener-Policy: unsafe-none, X-DNS-Prefetch-Control: on (helmet
+#   dnsPrefetchControl { allow: true }), X-Permitted-Cross-Domain-Policies: all (helmet
+#   permittedPolicies: 'all').
+# Matched: a header-name string followed on the same line by the weak value string (setHeader,
+# res.set, next.config headers key/value), and the three helmet option shapes.
+# Deliberately not matched: a header that is absent (needs a whole-app view), values built from
+# variables, Cross-Origin-Resource-Policy cross-origin (legitimate on public assets, see
+# KEUR-NODE-362 for private routes).
+# Catalogue D09-046, D09-051, D09-053; mestjs fixtures/catalogue/<cid>.
+# Real-repo result: see KEUR-NODE-361 in the batch report (out/d09-headers-runtime.tsv).
+id: KEUR-NODE-361
+title: Security header set to its weak value (COOP unsafe-none, DNS prefetch on, cross-domain policies all)
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs .tsx .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?i)['"]Cross-Origin-Opener-Policy['"][^'"\n]{0,40}['"]unsafe-none['"]
+    message: "Cross-Origin-Opener-Policy is set to unsafe-none, so the page is not isolated from other windows (CWE-693)."
+  - regex: (?i)['"]X-DNS-Prefetch-Control['"][^'"\n]{0,40}['"]on['"]
+    message: "X-DNS-Prefetch-Control is on: the browser resolves links ahead of the click and leaks what the page links to (CWE-693)."
+  - regex: (?i)['"]X-Permitted-Cross-Domain-Policies['"][^'"\n]{0,40}['"](?:all|by-content-type|by-ftp-filename)['"]
+    message: "X-Permitted-Cross-Domain-Policies allows Adobe clients to load data from this site (CWE-693)."
+  - regex: \bdnsPrefetchControl\s*:\s*\{\s*allow\s*:\s*true\b
+    message: "helmet dnsPrefetchControl allow: true turns DNS prefetching on (CWE-693)."
+  - regex: \bpermittedPolicies\s*:\s*['"](?:all|by-content-type|by-ftp-filename)['"]
+    message: "helmet permittedCrossDomainPolicies allows cross-domain policy files (CWE-693)."
+  - regex: \bcrossOriginOpenerPolicy\s*:\s*\{\s*policy\s*:\s*['"]unsafe-none['"]
+    message: "helmet crossOriginOpenerPolicy unsafe-none disables window isolation (CWE-693)."
+fix: "Use Cross-Origin-Opener-Policy same-origin (or same-origin-allow-popups), X-DNS-Prefetch-Control off, and X-Permitted-Cross-Domain-Policies none, or keep the helmet defaults."

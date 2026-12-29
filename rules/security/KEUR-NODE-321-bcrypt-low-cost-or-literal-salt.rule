@@ -1,0 +1,26 @@
+# bcrypt with a cost factor below 10 or a hardcoded salt (CWE-916). Matched: bcrypt/bcryptjs
+# hash, hashSync, genSalt, genSaltSync with a literal cost 1-9, a saltRounds/rounds/cost constant
+# set to 1-9, and a literal $2a/$2b salt string. Not matched: a cost read from a variable or config
+# (accepted false negative), cost 10 and higher.
+# Catalogue D07-011; mestjs fixtures/catalogue/D07-011.
+# Real repos: 122 repositories scanned, 0 hits.
+id: KEUR-NODE-321
+title: bcrypt cost below 10 or literal salt
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: bcrypt
+patterns:
+  - regex: \bbcrypt\w*\s*\.\s*(?:genSalt(?:Sync)?\s*\(\s*[1-9]\s*[,)]|hash(?:Sync)?\s*\([^,()]+,\s*[1-9]\s*[,)])
+    message: "bcrypt cost factor below 10 is too cheap to brute-force (CWE-916). Use 12 or more."
+  - regex: \b(?:salt_?[Rr]ounds|SALT_ROUNDS|bcrypt_?[Rr]ounds|BCRYPT_ROUNDS|bcrypt_?[Cc]ost)\s*[:=]\s*[1-9]\s*(?:[;,)\n]|$)
+    message: "bcrypt rounds constant is below 10 (CWE-916). Use 12 or more."
+  - regex: \bbcrypt\w*\s*\.\s*hash(?:Sync)?\s*\([^,()]+,\s*['"]\$2[abxy]\$
+    message: "bcrypt is given a literal salt string, so every password gets the same salt (CWE-916). Pass a cost number or use genSalt."
+fix: "Use bcrypt.hash(pw, 12) or a genSalt(12) result; do not hardcode the salt."

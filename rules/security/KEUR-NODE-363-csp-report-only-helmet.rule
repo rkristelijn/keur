@@ -1,0 +1,23 @@
+# helmet CSP in report-only mode (CWE-693): contentSecurityPolicy { reportOnly: true } sends only
+# Content-Security-Policy-Report-Only, which never blocks anything.
+# Matched: reportOnly: true in a file that configures contentSecurityPolicy. Deliberately not
+# matched: reportOnly set from a variable or environment (a staged rollout is legitimate; a human
+# decides when it must be enforced). The manual header form is KEUR-NODE-363b.
+# Catalogue D09-016; mestjs fixtures/catalogue/D09-016.
+# Real-repo result: see KEUR-NODE-363 in the batch report (out/d09-headers-runtime.tsv).
+id: KEUR-NODE-363
+title: helmet Content-Security-Policy in report-only mode
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: contentSecurityPolicy
+patterns:
+  - regex: \breportOnly\s*:\s*true\b
+    message: "The CSP is report-only: browsers report violations but block nothing (CWE-693)."
+fix: "Promote the policy to enforcing (reportOnly: false) once the reports are clean; keep a report-only policy only as a second, stricter trial next to an enforced one."

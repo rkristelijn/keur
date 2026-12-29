@@ -1,0 +1,25 @@
+# The sandbox npm package runs a non-literal code string (CWE-94). The package is old, runs
+# code in a child process with a blocklist and is not a security boundary. Matched in files that
+# import the single-quoted package name 'sandbox': .run( whose first argument is not a plain string literal (a variable, a
+# concatenation, a template with ${}, or a request value).
+# Not matched (accepted false negatives): a variable holding a literal, a receiver named sandbox (the name is too common for other runners: 3 of 3 real hits were not the npm package), a run( on an object that
+# is not a Sandbox in a file that also mentions sandbox (the receiver cannot be told without
+# types). Catalogue D01-067; mestjs fixtures/catalogue/D01-067.
+# Real repos (122, d01-injection-a scan): no hits in 122 repos after a fix: the first version flagged 14 sandbox.run( calls of an unrelated runner (cohero-factory), so the receiver name sandbox and a looser file gate were dropped.
+id: KEUR-NODE-204c
+title: sandbox package run with a non-literal code string
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+skip_strings: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015.
+  content_contains: "'sandbox'"
+patterns:
+  - regex: (?:\bnew\s+Sandbox\s*\([^)]*\)|\b(?:s|sb|sbx|box)|\bSandbox\w*)\s*\.\s*run\s*\(\s*(?:[^\s'"`),]|'[^'\n]*'\s*\+|"[^"\n]*"\s*\+|`[^`\n]*\$\{)
+    message: "The sandbox package runs a non-literal string as code. It is not a security boundary (CWE-94)."
+fix: "Do not run request data as code. Evaluate a fixed script over validated data, or use isolated-vm or a separate process."

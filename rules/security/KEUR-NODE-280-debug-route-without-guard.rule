@@ -1,0 +1,27 @@
+# A debug, actuator or heapdump route registered with its handler directly after the path, so no
+# auth middleware sits in between (CWE-200). Also a Nest controller named debug, internal, env,
+# actuator or heapdump with no decorator line between @Controller and the class (no @UseGuards).
+# Not matched: /admin, /metrics, /health, /status (usually protected by an app-level middleware or
+# a global guard that this line cannot see), routes behind app.use(auth) earlier in the file, and
+# handlers declared with a name. A guard applied globally (APP_GUARD) is an accepted false positive.
+# Catalogue D05-064; mestjs fixtures/catalogue/D05-064.
+# Real repos (122): 0 hits, so precision is shown on fixtures only.
+id: KEUR-NODE-280
+title: Debug or actuator route without an auth middleware
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 3
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:app|router|server)\s*\.\s*(?:get|all|use|post)\s*\(\s*['"`]/(?:__debug__|_debug|debug|actuator|heapdump|phpinfo)[\w/-]*['"`]\s*,\s*(?:async\s*)?(?:\(|function\b|[\w$]+\s*=>)
+    message: "A debug or actuator route is registered without an auth middleware before the handler, so anyone can reach it (CWE-200)."
+  - regex: @Controller\(\s*['"`](?:debug|internal|env|actuator|heapdump)[\w/-]*['"`]\s*\)\s*(?:export\s+)?(?:abstract\s+)?class\b
+    message: "A Nest controller for debug or internal routes has no @UseGuards, so anyone can reach it (CWE-200)."
+fix: "Put an admin middleware or guard in front of the route, or register it only outside production."

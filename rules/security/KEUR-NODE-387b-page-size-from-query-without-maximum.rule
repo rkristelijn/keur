@@ -1,0 +1,22 @@
+# A page size taken from the query string without a maximum (CWE-770). Matched: a variable
+# named limit, take, pageSize, perPage, size or per_page assigned straight from
+# Number()/parseInt()/+ of req.query or req.params, with no Math.min around it.
+# Not matched: Math.min(...) around the conversion, schema maximum (z.max, Joi.max, @Max),
+# a cap applied on a later line (accepted false positive), page size read from a variable.
+# Catalogue D10-019; mestjs fixtures/catalogue/D10-019.
+# Real repos (122): 0 hits.
+id: KEUR-NODE-387b
+title: Page size from the query string without a maximum
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:limit|take|pageSize|perPage|per_page|page_size|size|count)\s*(?::\s*\w+\s*)?=\s*(?:Number|parseInt|parseFloat|\+)\s*\(?\s*(?:req|request)\.(?:query|params)\b
+    message: "The page size comes from the query string with no maximum, so a client can ask for any number of rows (CWE-770). Wrap it in Math.min(value, MAX)."
+fix: "const limit = Math.min(Number(req.query.limit) || 20, 100);"

@@ -1,0 +1,28 @@
+# An Express error middleware (err, req, res, next) answers with a 5xx but never logs the error
+# (CWE-778, CWE-209). The client gets nothing useful and the server keeps no trace, so the incident
+# cannot be found afterwards. Block scope: the handler body must contain a logger call, console,
+# Sentry/captureException, a reporter, or forward with next(err).
+# Only handlers that set a 5xx or a variable status (err.status, statusCode) are evaluated.
+# Not matched: expression-bodied arrows without braces, handlers that call a helper which logs
+# under a name not listed (accepted false positive), Nest exception filters, Fastify
+# setErrorHandler. The correlation id in the response (D08-009 second half) needs review.
+# Catalogue D08-009; mestjs fixtures/catalogue/D08-009.
+id: KEUR-NODE-346
+title: Error middleware answers 5xx without logging the error
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.6
+skip_comments: true
+skip_strings: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: err
+patterns:
+  - regex: \(\s*(?:err|error|e)\s*(?::\s*\w+)?\s*,\s*(?:req|request|_req)\s*(?::\s*\w+)?\s*,\s*(?:res|response|_res)\s*(?::\s*\w+)?\s*,\s*(?:next|_next)\s*(?::\s*\w+)?\s*\)\s*(?::\s*\w+\s*)?(?:=>\s*)?\{
+    message: "The error middleware answers with an error status but never logs the error, so the incident leaves no trace (CWE-778). Log it with a correlation id."
+block_inner: \b(?:logger|log|console|winston|pino|bunyan|Sentry|captureException|reportError|report|notify|bugsnag|rollbar|trackException)\b|\bnext\s*\(\s*\w
+block_trigger: \b(?:status|sendStatus)\s*\(\s*(?:5\d\d|err\.status|err\.statusCode|error\.status|statusCode|status)\b
+fix: "Log the error with a generated reference (logger.error({ ref, err })) and return only the reference to the client."

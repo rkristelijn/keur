@@ -1,0 +1,21 @@
+# Pug prints unescaped with buffered != code or !{expr} interpolation (CWE-79). Matched in .pug
+# and .jade files: a line that is a tag (optionally with attributes) followed by !=, or a line
+# starting with !=, and any !{ interpolation. Text such as "a != b" after words on a tag line is
+# plain text and not matched. A | != in inline attribute values is not matched.
+# Catalogue D03-048; mestjs fixtures/catalogue/D03-048. Real repos: see report.
+id: WEB-SEC-242
+title: Pug unescaped output (!= or !{})
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+target:
+  extensions: .pug .jade
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: ^\s*(?:[\w#.:-]+(?:\([^)]*\))?)*\s*!=\s*\S
+    message: "Pug != prints buffered code without escaping (CWE-79). Use = unless the value is sanitized HTML."
+  - regex: !\{[^}]+\}
+    message: "Pug !{} interpolation prints without escaping (CWE-79). Use #{} unless the value is sanitized HTML."
+fix: "Use = and #{} so Pug escapes the value."

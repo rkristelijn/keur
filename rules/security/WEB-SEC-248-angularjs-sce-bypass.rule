@@ -1,0 +1,24 @@
+# AngularJS Strict Contextual Escaping bypass (CWE-79). $sceProvider.enabled(false) turns SCE
+# off for the whole app; $sce.trustAs*(value) and $sceDelegate.trustAs*(value) mark a value as
+# safe HTML, JS or URL. Matched: enabled() with anything but literal true, and trustAs calls
+# with a non-literal argument. trustAsHtml('<b>literal</b>') is not matched. Aliasing $sce
+# under another name is an accepted false negative.
+# Catalogue D03-100; mestjs fixtures/catalogue/D03-100. Real repos: see report.
+id: WEB-SEC-248
+title: AngularJS Strict Contextual Escaping disabled or trustAs on a value
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min.
+patterns:
+  - regex: \$sceProvider\s*\.\s*enabled\s*\(\s*[A-Za-z0-9_$!]
+    exclude: enabled\s*\(\s*true\s*\)
+    message: "$sceProvider.enabled() is not true, so AngularJS Strict Contextual Escaping is off (CWE-79)."
+  - regex: \$sce(?:Delegate)?\s*\.\s*trustAs\w*\s*\(\s*[^'"`\s)]
+    message: "$sce.trustAs marks a non-literal value as trusted, which disables escaping for it (CWE-79)."
+fix: "Keep SCE on and bind the value, or sanitize with ngSanitize ($sanitize) before trusting."

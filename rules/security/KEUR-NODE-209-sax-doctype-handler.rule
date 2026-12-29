@@ -1,0 +1,23 @@
+# A sax parser gets a custom doctype handler (CWE-611). Entities defined in a DOCTYPE can be
+# abused (entity expansion), so code that reacts to the doctype and registers entities from it
+# needs review. Matched in files that mention sax: parser.ondoctype = and .on('doctype', ...).
+# Advisory: the handler is not wrong in itself, it is the spot to review.
+# Not matched (accepted false negatives): a handler attached with Object.assign or a loop over
+# event names. Catalogue D01-095; mestjs fixtures/catalogue/D01-095.
+# Real repos (122, d01-injection-a scan): 1 hit, a sax doctype listener in a sax fork example (advisory, correct to review).
+id: KEUR-NODE-209
+title: sax parser with a custom doctype handler
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015.
+  content_contains: sax
+patterns:
+  - regex: \.ondoctype\s*=|\.on\s*\(\s*['"]doctype['"]
+    message: "A sax doctype handler is registered. Entities defined in the doctype can be abused, so review what it does with them (CWE-611)."
+fix: "Ignore the doctype, or do not register entities from it. Reject input that contains a DOCTYPE when the format does not need one."

@@ -1,0 +1,24 @@
+# A tsconfig.json with compilerOptions that never sets strict or noImplicitAny and does not
+# extend another config (CWE-710). The compiler defaults are all off, so nothing is checked
+# strictly. Matched: a file with compilerOptions and none of strict, noImplicitAny or extends.
+# Not matched: a config that extends a base (the base may be strict or not: KEUR-CFG-380 reads
+# explicit false values, tsc --showConfig reads the effective result), solution-style configs
+# with only references.
+# Catalogue D10-090; mestjs fixtures/catalogue/D10-090.
+# Real repos (122): 35 hits on tsconfig.json files with compilerOptions and no strict, noImplicitAny, strictNullChecks or extends; read as true positives of the shape (cypress and e2e configs excluded after review).
+id: KEUR-CFG-381
+title: tsconfig without strict and without extends
+category: security
+severity: warning
+engine: absence
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  filenames: tsconfig.json
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .yarn/ vendor/ cypress/ e2e/
+  content_contains: compilerOptions
+patterns:
+  - regex: \"(?:strict|noImplicitAny|strictNullChecks|extends)\"\s*:
+    message: "tsconfig sets neither strict nor noImplicitAny and extends no base config, so the compiler runs with every strict check off (CWE-710)."
+fix: "Add \"strict\": true to compilerOptions or extend a strict base config."

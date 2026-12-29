@@ -1,0 +1,24 @@
+# npx or an MCP server config that downloads and runs a registry package without asking and
+# without a pinned version (CWE-829). npx -y / --yes installs and runs whatever the name
+# resolves to today; an MCP server started as npx -y pkg runs it with the user's rights on
+# every start. Matched: npx -y / --yes in package.json scripts, and "-y" / "--yes" args in
+# .mcp.json / mcp.json. Plain "npx tool" is not matched here (it uses the local devDependency
+# when installed, and telling it apart needs the dependency list), and npx --no or a pinned
+# pkg@1.2.3 is fine. Catalogue D11-062; mestjs fixtures/catalogue/D11-062.
+# Real-repo result: 5 hits, all true: npx -y prisma generate in a script and 4 unpinned npx -y MCP servers in .kiro/settings/mcp.json.
+id: SCA-404
+title: npx -y or --yes runs an unpinned registry package
+category: supply-chain
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+target:
+  filenames: package.json .mcp.json mcp.json
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \bnpx\s+(?:-[-\w=]+\s+)*(?:-y|--yes)\b(?:\s+-[-\w=]+)*\s+(?:[\w.-]+|@[\w.-]+/[\w.-]+)(?:\s|\")
+    message: "npx -y downloads and runs an unpinned package without asking (CWE-829)."
+  - regex: \"(?:-y|--yes)\"\s*,\s*\"(?:[\w.-]+|@[\w.-]+/[\w.-]+)\"
+    message: "An MCP or tool config runs a package through npx -y without a pinned version (CWE-829)."
+fix: "Pin the version (npx pkg@1.2.3), install the tool as a devDependency, or run npx --no --offline."

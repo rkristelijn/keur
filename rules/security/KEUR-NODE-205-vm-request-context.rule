@@ -1,0 +1,31 @@
+# A request value is used as the vm or vm2 sandbox or context (CWE-94). The sandbox object
+# decides what the code can reach; a request-built object brings constructor chains or
+# functions into the context. Matched: sandbox: req.x (vm2 options), a request value as the
+# context argument of runInNewContext / runInContext / runInThisContext / createContext /
+# compileFunction, and a variable named context, sandbox or ctx assigned directly from req.x in
+# a file that mentions vm.
+# Not matched (accepted false negatives): a context built through a helper or spread from
+# several variables (data flow). Catalogue D01-066; mestjs fixtures/catalogue/D01-066.
+# Real repos (122, d01-injection-a scan): no hits in 122 repos (fixtures only).
+id: KEUR-NODE-205
+title: Request value used as the vm or vm2 sandbox or context
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015.
+  content_contains: vm
+patterns:
+  - regex: \bsandbox\s*:\s*(?:req|request|event|ctx\.request)\.(?:body|query|params)\b
+    message: "A request value is the vm2 sandbox object, so the caller chooses what the code can reach (CWE-94)."
+  - regex: \b(?:runInNewContext|runInContext|runInThisContext|compileFunction)\s*\([^,)]*,\s*(?:req|request|event|ctx\.request)\.(?:body|query|params)\b
+    message: "A request value is the context of a vm call, so the caller chooses what the code can reach (CWE-94)."
+  - regex: \bcreateContext\s*\(\s*(?:req|request|event|ctx\.request)\.(?:body|query|params)\b
+    message: "A request value is the context of a vm call, so the caller chooses what the code can reach (CWE-94)."
+  - regex: \b(?:context|sandbox|ctx)\s*=\s*(?:req|request|event)\.(?:body|query|params)\b
+    message: "A request value is assigned as a vm context or sandbox object (CWE-94)."
+fix: "Build the context field by field from validated values, for example vm.createContext({ x: Number(req.query.x) })."

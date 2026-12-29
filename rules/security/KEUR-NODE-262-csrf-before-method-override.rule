@@ -1,0 +1,23 @@
+# csrf middleware registered before method-override (CWE-352). The CSRF check runs on the
+# original method (GET passes), then methodOverride turns the request into a POST, DELETE or
+# PUT, so the state change skips the check. Matched when, within a 10-line window, csrf() or
+# csurf() is followed by methodOverride(). The order methodOverride first, csrf second is fine.
+# Not matched: the two registered in different files (needs data flow).
+# Catalogue D04-023; mestjs fixtures/catalogue/D04-023.
+id: KEUR-NODE-262
+title: csrf middleware registered before methodOverride
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.8
+within: window
+window: 10
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?s)\b(?:csrf|csurf|csrfProtection|lusca\.csrf)\s*\([^;]{0,200}?;[\s\S]{0,400}?\bmethodOverride\s*\(
+    message: "csrf runs before methodOverride, so a request that is a GET for the csrf check becomes a POST afterwards and skips the check (CWE-352). Register methodOverride first."
+fix: "app.use(methodOverride(...)) before app.use(csrf(...))."

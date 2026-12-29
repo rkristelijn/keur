@@ -1,0 +1,24 @@
+# express-session genid built from a predictable source (CWE-330). Matched: a genid function that,
+# before the next comma or semicolon, uses Math.random, Date.now, uuid v1 or a ++/-- counter.
+# Not matched: genid backed by randomBytes or randomUUID, a genid defined elsewhere and passed by
+# name (accepted false negative), a hash of user data (needs data flow).
+# Catalogue D07-020; mestjs fixtures/catalogue/D07-020.
+# Real repos: 122 repositories scanned, 0 hits.
+id: KEUR-NODE-332
+title: Session genid from Math.random, Date.now, uuid v1 or a counter
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: genid
+patterns:
+  - regex: (?s)\bgenid\b\s*[:=(][^;,]{0,200}?(?:\bMath\s*\.\s*random\b|\bDate\s*\.\s*now\s*\(|\bnew\s+Date\b|\buuidv1\b|\buuid\s*\.\s*v1\b|\buuid1\b|\+\+|--)
+    message: "The session id comes from a predictable source (CWE-330). Use crypto.randomBytes(32) or randomUUID."
+fix: "Use genid: () => crypto.randomBytes(32).toString('hex') or crypto.randomUUID()."

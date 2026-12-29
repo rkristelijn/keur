@@ -1,0 +1,32 @@
+# An override or resolution that swaps a package for another source, or pins a vulnerable range
+# (CWE-1104, CWE-829). Overrides force a version on the whole tree, so a value like npm:other-pkg,
+# file:, git+ or an http URL replaces a dependency everywhere without a normal dependency review,
+# and a value of the form <4.17.0 forces a vulnerable range on purpose. Matched inside the
+# overrides / resolutions object of package.json and the overrides map of pnpm-workspace.yaml.
+# Not matched: an override with an ordinary version range, and "override without a review
+# comment" (needs human judgement). Nested override objects: only the first value group before the
+# closing brace is read (accepted false negative). Catalogue D11-010; mestjs fixtures/catalogue/D11-010.
+# Real-repo result: 7 windows in 5 repositories, all true (npm: aliases, a tarball URL and a git URL as override values).
+id: SCA-405
+title: Override or resolution replaces a package source or pins a vulnerable range
+category: supply-chain
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 25
+skip_comments: true
+target:
+  filenames: package.json pnpm-workspace.yaml
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?s)\"(?:overrides|resolutions)\"\s*:\s*\{[^}]*?\"\s*:\s*\"(?:npm:|file:|git\+|git:|github:|https?:)
+    message: "An override or resolution swaps a package for another source (alias, file, git or URL), replacing it across the whole tree (CWE-829)."
+  - regex: (?s)\"(?:overrides|resolutions)\"\s*:\s*\{[^}]*?\"\s*:\s*\"<=?\s*\d
+    message: "An override pins a package to a range with only an upper bound, which forces older, possibly vulnerable versions (CWE-1104)."
+  - regex: (?m)^overrides\s*:[ \t]*\n(?:[ \t]+[^\n]*\n)*?[ \t]+[^\n:]+:[ \t]*["']?(?:npm:|file:|git\+|git:|github:|https?:)
+    message: "A pnpm override swaps a package for another source (alias, file, git or URL), replacing it across the whole tree (CWE-829)."
+  - regex: (?m)^overrides\s*:[ \t]*\n(?:[ \t]+[^\n]*\n)*?[ \t]+[^\n:]+:[ \t]*["']?<=?\s*\d
+    message: "A pnpm override pins a package to a range with only an upper bound, which forces older, possibly vulnerable versions (CWE-1104)."
+fix: "Override only to a fixed, patched range such as >=4.17.21, record why next to the override, and remove it when the direct dependency is bumped."

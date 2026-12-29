@@ -1,0 +1,30 @@
+# An access, refresh or id token, or a JWT, is written to localStorage or sessionStorage
+# (CWE-922). Any script on the page (an XSS, a compromised npm dependency) can read it. Matched
+# on the storage key: access_token, refresh_token, id_token, accessToken, authToken, jwt, bearer,
+# or a key that is exactly token. Not matched: keys that only start with "token" (token_help_seen,
+# tokenizer), values stored under a constant key name (STORAGE_KEY: that needs data flow),
+# Web Storage wrappers (zustand persist, redux-persist, which are config, not a call).
+# WEB-SEC-020 matches the prefix token* and flags harmless keys such as token_help_seen; this rule
+# matches the whole key name and also covers refresh and id tokens.
+# Real repositories (122): 3 hits, all localStorage.setItem('token', data.jwt) in one portal app (3 copies), true. WEB-SEC-020 flags a harmless token_help_seen key that this rule leaves alone.
+# Catalogue D06-102; mestjs fixtures/catalogue/D06-102.
+id: WEB-SEC-300
+title: Access, refresh or id token stored in localStorage or sessionStorage
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .tsx .jsx .mjs .vue .svelte
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: Storage
+patterns:
+  - regex: (?i)\b(?:local|session)Storage\s*\.\s*setItem\s*\(\s*['"`][\w.:-]*(?:(?:access|refresh|id|auth|bearer|jwt)[_.:-]?token|jwt|bearer)['"`]\s*,
+    message: "A token is stored in browser storage, where any script on the page can read it (CWE-922). Keep tokens in HttpOnly cookies set by the server."
+  - regex: (?i)\b(?:local|session)Storage\s*\.\s*setItem\s*\(\s*['"`](?:token|auth|jwt)['"`]\s*,
+    message: "A token is stored in browser storage, where any script on the page can read it (CWE-922). Keep tokens in HttpOnly cookies set by the server."
+  - regex: (?i)\b(?:local|session)Storage\s*\[\s*['"`][\w.:-]*(?:(?:access|refresh|id|auth)[_.:-]?token|jwt)['"`]\s*\]\s*=[^=]
+    message: "A token is stored in browser storage, where any script on the page can read it (CWE-922). Keep tokens in HttpOnly cookies set by the server."
+fix: "Let the server set the token in a Secure, HttpOnly, SameSite cookie (backend for frontend), or keep it in memory only."

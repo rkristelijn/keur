@@ -1,0 +1,23 @@
+# A CSP string without base-uri (CWE-693): an injected <base href> can redirect every relative
+# script URL to an attacker origin. base-uri has no default-src fallback, so it must be named.
+# Same shape and limits as WEB-SEC-366 (a quoted string that starts with default-src or script-src,
+# holds at least two directives, on a line that does not mention base-uri; default-src 'none' policies are
+# skipped because they load nothing). Advisory.
+# Catalogue D09-023; mestjs fixtures/catalogue/D09-023.
+# Real-repo result: see WEB-SEC-366b in the batch report (out/d09-headers-runtime.tsv).
+id: WEB-SEC-366b
+title: CSP string without base-uri
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .tsx .js .jsx .mjs .cjs .html
+  exclude_paths: node_modules/ dist/ build/ .next/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: ["`]\s*(?:default|script)-src\b[^"`;]*;[^"`]*["`]
+    message: "This CSP has no base-uri directive, so an injected base tag can hijack relative script URLs; add base-uri 'self' (CWE-693)."
+    exclude: (?i)\bbase-uri\b|default-src\s+'none'
+fix: "Add base-uri 'self' (or 'none') to the policy."

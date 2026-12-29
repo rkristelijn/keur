@@ -1,0 +1,24 @@
+# A NestJS controller returns the result of a repository call as is (CWE-213, CWE-200). Without a
+# DTO, @Exclude() entity or response schema, every column, including hashes and tokens, is sent.
+# Matched on one line in a controller file: return [await] this.<x>Repo/Repository/repo
+# .find*/getMany/getOne/query... (the repository itself, not a service).
+# Not matched: services that return entities (needs data flow), repository calls assigned to a
+# variable and mapped afterwards (the safe form maps), global ClassSerializerInterceptor
+# (accepted false positive). Hence advisory-level confidence.
+# Catalogue D08-054; mestjs fixtures/catalogue/D08-054. Related: KEUR-NODE-238b (user records).
+id: KEUR-NEST-352
+title: Nest controller returns a repository result without a DTO
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: @Controller
+patterns:
+  - regex: \breturn\s+(?:await\s+)?this\s*\.\s*\w*(?:[Rr]epo|[Rr]epository)\w*\s*\.\s*(?:find|findOne|findBy|findOneBy|findAndCount|createQueryBuilder|query)\w*\s*\([^)]*\)\s*;?\s*$
+    message: "The controller returns the repository result as is, so every column leaves with the response (CWE-213). Map to a DTO."
+fix: "Map the entities to a response DTO, or use @Exclude() with ClassSerializerInterceptor."

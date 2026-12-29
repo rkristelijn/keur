@@ -1,0 +1,32 @@
+# A JWT is verified without an audience, or signed without issuer or audience (CWE-345, CWE-285).
+# Without an audience check a token issued for another API of the same issuer is accepted here;
+# without iss and aud at signing the verifier has nothing to check. Matched: jwt.verify,
+# jwtService.verify / verifyAsync, jwtVerify( and this.jwt.sign / jwtService.sign when the
+# 5-line window after the call has no audience (verify) or no issuer and audience (sign).
+# Not matched: options built in a variable far from the call, middleware (express-jwt, passport-jwt)
+# configured elsewhere, tokens that are only decoded (D06-087). Some apps sign and verify their own
+# tokens only, so this is a policy finding and kept at confidence 0.5.
+# Real repositories (122): 6 hits in 5 repositories, all verify or sign calls without audience or issuer (true by the catalogue definition). Two shapes fixed: Strapi services.jwt.verify and verify with an options variable. Measured on 6 hits, about 100 percent.
+# Catalogue D06-094, D06-110; mestjs fixtures/catalogue/D06-094 and D06-110.
+id: KEUR-NODE-302
+title: JWT verified without audience or signed without issuer and audience
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.5
+within: window
+window: 5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: jwt
+patterns:
+  - regex: ^[^\n]*(?:\b(?:[Jj]wt\w*|jsonwebtoken)\s*\.\s*verify(?:Async)?\s*\(|\bjwtVerify\s*\()
+    exclude: \baudience\b|\baud\b|\.\.\.\w+|\.services\s*\.\s*jwt\b|,\s*\w*[Oo]ptions\w*\s*\)
+    message: "A JWT is verified without an audience option, so a token issued for another API is accepted here. Pass audience (and issuer) to verify (CWE-345, CWE-285)."
+  - regex: ^[^\n]*\b(?:this\.)?(?:[Jj]wt\w*|jsonwebtoken)\s*\.\s*(?:sign|signAsync)\s*\(\s*\{
+    exclude: \bissuer\b|\baudience\b|\biss\b|\baud\b|\.\.\.\w+|\bjwtid\b
+    message: "A JWT is signed without issuer or audience, so verifiers cannot check who the token is for (CWE-345)."
+fix: "Set issuer and audience when signing, and pass the same issuer and audience to verify."

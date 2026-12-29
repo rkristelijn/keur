@@ -1,0 +1,28 @@
+# crypto.pbkdf2/pbkdf2Sync with too few iterations for its digest, or SHA-1 (CWE-916, CWE-328).
+# Thresholds follow OWASP: SHA-256 600000, SHA-512 210000, SHA-1 is flagged at any count. Matched
+# only with a literal iteration count and a literal digest inside the call, which may span lines.
+# Not matched: iterations or digest held in a variable (accepted false negatives), a short salt.
+# Catalogue D07-012; mestjs fixtures/catalogue/D07-012.
+# Real repos: 122 repositories scanned, 0 hits.
+id: KEUR-NODE-325
+title: pbkdf2 with too few iterations or SHA-1
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: pbkdf2
+patterns:
+  - regex: (?s)\bpbkdf2(?:Sync)?\s*\([^;]{0,200}?,\s*(?:\d{1,5}|[1-5]\d{5})\s*,\s*[\w.]+\s*,\s*['"]sha-?256['"]
+    message: "pbkdf2 with SHA-256 needs at least 600000 iterations (CWE-916)."
+  - regex: (?s)\bpbkdf2(?:Sync)?\s*\([^;]{0,200}?,\s*(?:\d{1,5}|1\d{5}|20\d{4})\s*,\s*[\w.]+\s*,\s*['"]sha-?512['"]
+    message: "pbkdf2 with SHA-512 needs at least 210000 iterations (CWE-916)."
+  - regex: (?s)\bpbkdf2(?:Sync)?\s*\([^;]{0,200}?,\s*\d+\s*,\s*[\w.]+\s*,\s*['"]sha-?1['"]
+    message: "pbkdf2 with SHA-1 is not recommended for new data (CWE-328). Use SHA-256 or SHA-512."
+fix: "Use pbkdf2 with sha256 and 600000+ iterations (or sha512 and 210000+), or prefer argon2id or scrypt."

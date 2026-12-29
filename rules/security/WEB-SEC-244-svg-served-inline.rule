@@ -1,0 +1,28 @@
+# User SVG that can run script (CWE-79). An SVG document opened from the app origin runs its
+# <script> and event handlers. Two shapes: an upload filter that accepts image/svg+xml
+# (mimetype compared to it, or it listed among allowed types), and a response with
+# Content-Type image/svg+xml that sends a bare variable within 6 lines. Not matched: send of a
+# sanitize(...) call, a hard-coded SVG string, rendering through <img> only. Serving the
+# stored file from express.static without sanitizing is data flow and an accepted false
+# negative (use ZAP or AI review).
+# Catalogue D03-072; mestjs fixtures/catalogue/D03-072. Real repos: see report.
+id: WEB-SEC-244
+title: SVG upload accepted or user SVG sent inline without a sanitizer
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: svg
+patterns:
+  - regex: (?s)\bmimetype\s*[!=]==?\s*['"]image/svg\+xml['"]|(?s)\[[^\]]{0,200}['"]image/svg\+xml['"][^\]]{0,200}\]\s*\.includes\s*\(\s*[\w$.]*mimetype
+    message: "An upload filter accepts image/svg+xml. An SVG served from the app origin can run script (CWE-79)."
+  - regex: (?s)(?i:content-type)['"]?\s*,\s*['"]image/svg\+xml['"][\s\S]{0,300}?\.send\(\s*[\w$.]+\s*\)
+    message: "SVG data is sent with an SVG content type and no sanitizer, so embedded script runs from the app origin (CWE-79)."
+fix: "Sanitize SVG with DOMPurify (USE_PROFILES svg) or svgo, serve it with a sandbox CSP and Content-Disposition attachment, or accept raster formats only."

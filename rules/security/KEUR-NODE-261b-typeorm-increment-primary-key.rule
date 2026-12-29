@@ -1,0 +1,20 @@
+# A TypeORM entity with a sequential primary key (CWE-639): @PrimaryGeneratedColumn() or
+# @PrimaryGeneratedColumn('increment'). Sequential ids are guessable when exposed in URLs.
+# Not matched: 'uuid' and 'rowid' strategies, and entities that also have a random public id
+# (cannot be seen on one line, so those are accepted false positives). Advisory only, see
+# KEUR-NODE-261. Catalogue D04-053; mestjs fixtures/catalogue/D04-053.
+id: KEUR-NODE-261b
+title: TypeORM entity with a sequential primary key
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ migrations/
+patterns:
+  - regex: @PrimaryGeneratedColumn\s*\(\s*(?:['"]increment['"][^)]*)?\)
+    message: "A sequential primary key is guessable. If it is the public id in URLs, records can be enumerated (CWE-639)."
+fix: "Use @PrimaryGeneratedColumn('uuid') or add a random public id column; keep an ownership check in every handler."

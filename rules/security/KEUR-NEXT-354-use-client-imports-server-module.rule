@@ -1,0 +1,30 @@
+# A 'use client' module imports a server-only module or reads a server secret (CWE-200). The
+# bundler then ships (or fails on) the database driver, fs or the secret to the browser. Matched
+# within a 25-line window from the 'use client' directive: an import of fs, node:fs, child_process,
+# pg, mysql2, mongodb, @prisma/client, ioredis, redis or a server-only path, or process.env of a
+# DATABASE/SECRET/PRIVATE/PASSWORD/TOKEN/API_KEY name.
+# Not matched: server modules that lack import 'server-only' (project-wide, needs the import
+# graph), relative imports of a server file (needs the other file), a window larger than 25 lines.
+# The catalogue bad fixture db.ts (module without server-only) is not detectable per file and was
+# replaced by a client module that imports the db client.
+# Catalogue D08-115; mestjs fixtures/catalogue/D08-115. Related: BUILD-005 (env in client).
+id: KEUR-NEXT-354
+title: 'use client' module imports a server-only module
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 25
+skip_comments: true
+target:
+  extensions: .ts .tsx .js .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: use client
+patterns:
+  - regex: (?s)['"]use client['"]\s*;?[\s\S]{0,900}?\bfrom\s+['"](?:node:)?(?:fs|fs/promises|child_process|net|tls|pg|mysql2?|mongodb|mongoose|@prisma/client|ioredis|redis|better-sqlite3|server-only)['"]
+    message: "A 'use client' module imports a server-only module (fs, database driver), which must not reach the browser bundle (CWE-200)."
+  - regex: (?s)['"]use client['"]\s*;?[\s\S]{0,900}?\bprocess\.env\.[A-Z0-9_]*(?:DATABASE|SECRET|PRIVATE|PASSWORD|TOKEN|API_KEY)[A-Z0-9_]*
+    message: "A 'use client' module reads a server secret from process.env (CWE-200)."
+fix: "Move server work into a Server Component or Server Action and import 'server-only' in the data layer."

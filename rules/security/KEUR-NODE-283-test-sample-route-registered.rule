@@ -1,0 +1,23 @@
+# A route or static directory named test, sample, demo, playground or example registered at the
+# top level of a file (CWE-489). Such leftovers ship to production. Only statements that start in
+# column 0 are matched, so a route registered inside an if (NODE_ENV !== 'production') block or
+# inside a function (indented) is not matched. This also misses top-level routes of modules that
+# are only loaded in development: accepted false negative, needs the module graph.
+# Catalogue D05-062; mestjs fixtures/catalogue/D05-062.
+# Real repos (122): the first version had 1 hit, a local scripts/integration-test.js (false
+# positive), so scripts/ is excluded; now 0 hits.
+id: KEUR-NODE-283
+title: Test, sample or demo route registered unconditionally
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ scripts/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: ^(?:app|router|server)\s*\.\s*(?:use|get|all|post)\s*\(\s*['"`]/(?:test|sample|demo|playground|example)s?(?:['"`/:]|-)
+    message: "A test, sample or demo route is registered at the top level without an environment guard, so it ships to production (CWE-489)."
+fix: "Remove the route or register it only when NODE_ENV is not production."

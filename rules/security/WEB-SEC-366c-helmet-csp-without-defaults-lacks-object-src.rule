@@ -1,0 +1,26 @@
+# helmet CSP with useDefaults: false and no objectSrc (CWE-693). helmet's defaults carry
+# object-src 'none' and base-uri 'self'; useDefaults: false drops them, so the directives list must
+# bring them back. Also catches the removed pluginTypes / prefetchSrc directives used instead.
+# Block scope: a contentSecurityPolicy: { ... } block that sets useDefaults: false must contain
+# objectSrc (or 'object-src'). Deliberately not matched: useDefaults left at its default (true),
+# and base-uri, which is the sister check WEB-SEC-366b for strings only.
+# Catalogue D09-023; mestjs fixtures/catalogue/D09-023.
+# Real-repo result: see WEB-SEC-366c in the batch report (out/d09-headers-runtime.tsv).
+id: WEB-SEC-366c
+title: helmet CSP with useDefaults false and no objectSrc
+category: security
+severity: info
+engine: block-absence
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: useDefaults
+patterns:
+  - regex: \bcontentSecurityPolicy\s*:\s*\{
+    message: "This helmet CSP turns the defaults off and sets no objectSrc, so plugin content stays allowed (CWE-693)."
+block_trigger: \buseDefaults\s*:\s*false\b
+block_inner: \bobjectSrc\b|['"]object-src['"]
+fix: "Set objectSrc: [\"'none'\"] and baseUri: [\"'self'\"], or keep useDefaults: true."

@@ -1,0 +1,27 @@
+# A package release age gate that is disabled or too short (CWE-1357). Most npm supply-chain
+# attacks are caught within a day or two; a gate of 0 to 2 days (npm min-release-age, pnpm
+# minimumReleaseAge below 1440 minutes, Yarn npmMinimalAgeGate below 3 days) saves almost nothing.
+# Matched per setting line in .npmrc, pnpm-workspace.yaml and .yarnrc.yml. Values written in units
+# other than minutes, days or hours, and gates set only in package.json "pnpm" or bunfig.toml, are
+# accepted false negatives. A missing gate is SCA-401, a wildcard exclude is SCA-400b.
+# Catalogue D11-100, D11-101, D11-102; mestjs fixtures/catalogue/D11-100, D11-101, D11-102.
+# Real-repo result: 0 hits on the real repositories (no false positives; none had a weak gate).
+id: SCA-400
+title: Package release age gate is disabled or shorter than three days
+category: supply-chain
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  filenames: .npmrc pnpm-workspace.yaml .yarnrc.yml
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: ^\s*min-release-age\s*=\s*[0-2]\s*$
+    message: "npm min-release-age is below 3 days, so freshly published (possibly malicious) versions are installed almost at once (CWE-1357)."
+  - regex: ^\s*minimumReleaseAge\s*:\s*(?:0|[1-9]\d{0,2}|1[0-3]\d\d|14[0-3]\d)\s*(?:#.*)?$
+    message: "pnpm minimumReleaseAge is below 1440 minutes (one day) or 0, which disables the gate (CWE-1357)."
+  - regex: ^\s*npmMinimalAgeGate\s*:\s*["']?(?:0|[12]\s*d(?:ays?)?|\d{1,3}|[1-3]\d{3}|4[0-2]\d\d|43[01]\d|(?:[0-9]|[1-6][0-9]|7[01])\s*h(?:ours?)?)["']?\s*(?:#.*)?$
+    message: "Yarn npmMinimalAgeGate is below 3 days, so new package versions are installed almost at once (CWE-1357)."
+fix: "Set min-release-age=7 (.npmrc), minimumReleaseAge: 10080 (pnpm-workspace.yaml) and npmMinimalAgeGate: 7d (.yarnrc.yml); bypass per command for urgent fixes only."

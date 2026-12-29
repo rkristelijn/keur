@@ -1,0 +1,27 @@
+# NestJS DTO that is not a runtime class (CWE-20). ValidationPipe reads the parameter type from
+# emitted decorator metadata. An interface, a type alias or a type-only import (import type, or
+# import { type X }) emits no metadata, so the pipe sees Object and validates nothing, silently.
+# Matched in a file that uses @Body(: an import type of a name ending in Dto, and an interface or
+# type alias declared with a name ending in Dto. Not matched: an interface in another file bound
+# to @Body() (needs the type checker: typescript-eslint consistent-type-imports with
+# emitDecoratorMetadata catches it), DTO names that do not end in Dto.
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-135; mestjs fixtures/catalogue/D02-135.
+id: KEUR-NEST-223
+title: DTO is an interface or a type-only import, so ValidationPipe validates nothing
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: "@Body("
+patterns:
+  - regex: \bimport\s+type\s+\{[^}]*\b\w+(?:Dto|DTO)\b|\bimport\s*\{[^}]*\btype\s+\w+(?:Dto|DTO)\b
+    message: "A DTO is imported as a type only, so no runtime class exists for ValidationPipe and the body is not validated (CWE-20)."
+  - regex: ^\s*(?:export\s+)?(?:interface\s+\w+(?:Dto|DTO)\b|type\s+\w+(?:Dto|DTO)\s*=)
+    message: "A DTO declared as an interface or type alias emits no decorator metadata, so ValidationPipe validates nothing (CWE-20). Use a class with class-validator decorators."
+fix: "Declare the DTO as a class with class-validator decorators and import it by value."

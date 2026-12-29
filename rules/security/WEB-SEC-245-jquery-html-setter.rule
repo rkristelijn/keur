@@ -1,0 +1,22 @@
+# jQuery .html(value) with a non-literal value (CWE-79). The setter parses the value as HTML,
+# so data from the URL, an API or a user becomes markup. Matched: .html( followed by an
+# identifier or a template literal with ${}. Not matched: the no-argument getter, string
+# literals, null and undefined. Server-side cheerio and other libraries with an .html() method
+# are false positives, so the rule is advisory.
+# Catalogue D03-081; mestjs fixtures/catalogue/D03-081. Real repos: see report.
+id: WEB-SEC-245
+title: jQuery .html() setter with a non-literal value
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .tsx .jsx .vue
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. /components/ /javascripts/ /public/js/ /static/js/ /velocity/ bower_components/
+patterns:
+  - regex: \.html\s*\(\s*(?:[A-Za-z_$][\w$.\[\]]*\s*(?:[()+|?]|$)|\x60[^\x60]*\$\{)
+    exclude: \.html\s*\(\s*(?:null|undefined|function|this\.)\b|(?i)sanitiz|purify|escap|encode
+    message: ".html(value) parses the value as HTML. If it carries user data, use .text() or sanitize it first (CWE-79)."
+fix: "Use .text() for data, or pass the value through DOMPurify.sanitize before .html()."

@@ -1,0 +1,31 @@
+# A call to a literal third-party URL with no response size cap (CWE-770). axios without
+# maxContentLength / maxBodyLength / maxRedirects, and fetch whose body is read with .json() or
+# .text() with no content-length check and no redirect option, let a remote server answer with
+# an unbounded body or redirect chain. Also flags axios calls to plain http:// URLs.
+# Matched, within an 8-line window, only calls with a literal http(s) URL. Not matched: URLs
+# built from variables (needs data flow), got/undici/node-fetch with their own limits, clients
+# created once with defaults elsewhere, streams with a counter. Advisory: most responses of a
+# trusted first-party API are fine, and one line cannot tell it from a third party.
+# Catalogue D10-028; mestjs fixtures/catalogue/D10-028.
+# Real repos (122): 17 hits at first, localhost calls now excluded (3 false positives fixed); the rest are literal third-party URLs read without a cap, true to the shape, hence advisory.
+id: KEUR-NODE-388
+title: Third-party response read without a size cap
+category: security
+severity: info
+engine: multiline
+action: advisory
+confidence: 0.4
+within: window
+window: 8
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?s)\baxios\s*\.\s*(?:get|post|put|patch|request)\s*\(\s*['"`]https?://[^)]{0,300}?\)
+    exclude: (?:localhost|127\.0\.0\.1)|\bmaxContentLength\b|\bmaxBodyLength\b|\bmaxRedirects\b|\bresponseType\s*:\s*['"]stream['"]
+    message: "axios call to a third-party URL without maxContentLength, maxBodyLength or maxRedirects, so the response size is unbounded (CWE-770)."
+  - regex: (?s)\bfetch\s*\(\s*['"`]https?://[^)]{0,300}?\)[\s\S]{0,200}?\.(?:json|text|arrayBuffer|blob)\s*\(
+    exclude: (?i)localhost|127\.0\.0\.1|content-length|\bredirect\s*:\s*['"]error['"]|\bredirect\s*:\s*['"]manual['"]|\bsignal\s*:|\.body\s*\.\s*getReader|\bmaxBytes\b
+    message: "fetch of a third-party URL reads the whole body with no size check, so the response size is unbounded (CWE-770). Check content-length or read a capped stream."
+fix: "Set maxContentLength, maxBodyLength and maxRedirects (axios), or check content-length and cap the stream (fetch)."

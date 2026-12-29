@@ -1,0 +1,28 @@
+# A Next.js Server Action that never checks the caller (CWE-862). Every exported server function is
+# a public POST endpoint. Block scope: in a file with a 'use server' directive, every exported
+# async function must contain a call that looks like an authorization step (auth(), getSession,
+# getServerSession, verifySession, getUser, currentUser, requireUser, checkPermission, authorize,
+# assertRole ...). Inline actions are KEUR-NEXT-273b.
+# Not matched: authentication done in a wrapper (next-safe-action, a withAuth() higher-order
+# function; those are not `export async function`), checks in a helper called from a different
+# file but with a name outside the list. Read-only actions that return public data are accepted
+# false positives, so the rule is advisory.
+# Catalogue D04-115; mestjs fixtures/catalogue/D04-115.
+id: KEUR-NEXT-273
+title: Exported server action without an authorization call
+category: security
+severity: info
+engine: block-absence
+action: advisory
+confidence: 0.4
+skip_comments: true
+skip_strings: true
+target:
+  extensions: .ts .tsx .js .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: use server
+patterns:
+  - regex: ^\s*export\s+async\s+function\s+\w+\s*\([^)]*\)[^{]*\{
+    message: "This server action has no authorization call. Every exported server function is reachable by a direct POST (CWE-862). Check the session inside the function."
+block_inner: (?i)\b(?:auth\w*|get\w*(?:session|user)\w*|verify\w*|require\w*|check\w*|assert\w*|authori[sz]e\w*|current\w*|validate\w*|is\w*(?:admin|auth|allowed)\w*|can\w*|ensure\w*|with\w*auth\w*)\s*\(
+fix: "Call auth() or verifySession() at the top of the action and check the role before touching data."

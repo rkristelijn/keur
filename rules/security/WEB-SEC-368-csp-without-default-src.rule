@@ -1,0 +1,27 @@
+# A CSP without default-src (CWE-693): any fetch directive that is not listed (img, font, connect,
+# frame, media ...) is then unrestricted. A baseline CSP defines default-src (plus frame-ancestors
+# and form-action, which do not fall back to it).
+# Matched: a quoted CSP string that starts with script-src, ends right before ) or } (so it is a whole
+# header value, not one piece of an array that is joined later) and has no default-src.
+# The helmet form (useDefaults: false but no defaultSrc) is WEB-SEC-368b.
+# Deliberately not matched: a CSP that starts with another directive, one split over several
+# strings, and frame-ancestors / form-action absence (a string check for them is too noisy without
+# data flow). Advisory.
+# Catalogue D09-022; mestjs fixtures/catalogue/D09-022.
+# Real-repo result: see WEB-SEC-368 in the batch report (out/d09-headers-runtime.tsv).
+id: WEB-SEC-368
+title: CSP string starting with script-src and without default-src
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .tsx .js .jsx .mjs .cjs .html
+  exclude_paths: node_modules/ dist/ build/ .next/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: ["`]\s*script-src\s[^"`]*["`]\s*[)}]
+    message: "This CSP starts with script-src and has no default-src, so every directive it does not list is unrestricted (CWE-693)."
+    exclude: (?i)\bdefault-src\b
+fix: "Add default-src 'self' (or 'none') and the non-fallback directives frame-ancestors and form-action."

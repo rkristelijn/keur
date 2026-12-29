@@ -1,0 +1,20 @@
+# A publishable package.json without a "license" field (CWE-1059). Consumers and SCA tools cannot
+# tell the terms. "private": true packages are accepted. Policy-only: advisory. The file-level
+# check (LICENSE file) is PROJ-004. Not matched: an invalid SPDX id or "SEE LICENSE IN"
+# (needs an SPDX list). Catalogue D12-075; mestjs fixtures/catalogue/D12-075.
+# Real repos (122): 54 hits, all lack license and private; most are internal unpublished libraries, so only advisory.
+id: SCA-423
+title: Publishable package.json without a license field
+category: supply-chain
+severity: info
+engine: absence
+action: advisory
+confidence: 0.4
+target:
+  filenames: package.json
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ fixtures/ examples/ vendor/ .yarn/
+  content_contains: "version"
+patterns:
+  - regex: \"license\"\s*:|\"licenses\"\s*:|\"private\"\s*:\s*\"?true\"?
+    message: "This package.json has no \"license\" field and is not marked \"private\": true (CWE-1059)."
+fix: "Add \"license\": \"MIT\" (an SPDX identifier), or \"private\": true when it is never published."

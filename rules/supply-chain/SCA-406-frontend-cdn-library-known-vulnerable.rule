@@ -1,0 +1,28 @@
+# A front-end page that loads a library version with known advisories (CWE-1104): jQuery 1.x, 2.x
+# and 3.0 to 3.4 (XSS, CVE-2015-9251, CVE-2020-11022), moment before 2.29.4 (path traversal and
+# ReDoS), lodash before 4.17.21 (prototype pollution, command injection), AngularJS 1.x (end of
+# life). Matched in script src attributes of html and template files, CDN or local file name.
+# A bundle that contains an old copy, an unversioned file name, and libraries other than these
+# four are accepted false negatives: use retire.js or npm audit on the frontend lockfile.
+# Catalogue D11-015; mestjs fixtures/catalogue/D11-015.
+# Real-repo result: 3 hits, all true (jquery 3.4.1 on a CDN and in an html template); 89 hits in vendored example pages were removed by excluding /examples/.
+id: SCA-406
+title: Script tag loads a front-end library version with known advisories
+category: supply-chain
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.75
+target:
+  extensions: .html .htm .ejs .hbs .njk .pug .vue .jsx .tsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ /examples/ /samples/ /docs/ /demo/
+patterns:
+  - regex: (?i)<script[^>]*\bsrc\s*=\s*["'][^"']*\bjquery[-/@.]v?(?:[012]\.\d+|3\.[0-4]\.\d+)
+    message: "This page loads jQuery older than 3.5, which has known XSS advisories (CWE-1104)."
+  - regex: (?i)<script[^>]*\bsrc\s*=\s*["'][^"']*\bmoment(?:\.js)?[-/@]v?(?:[01]\.\d+|2\.(?:[0-9]|1[0-9]|2[0-8])\.\d+|2\.29\.[0-3]\b)
+    message: "This page loads moment older than 2.29.4, which has known advisories (path traversal, ReDoS) (CWE-1104)."
+  - regex: (?i)<script[^>]*\bsrc\s*=\s*["'][^"']*\blodash(?:\.js)?[-/@]v?(?:[0-3]\.\d+\.\d+|4\.(?:[0-9]|1[0-6])\.\d+|4\.17\.(?:[0-9]|1[0-9]|20)\b)
+    message: "This page loads lodash older than 4.17.21, which has known prototype pollution advisories (CWE-1104)."
+  - regex: (?i)<script[^>]*\bsrc\s*=\s*["'][^"']*\bangular(?:\.js)?[-/@]v?1\.\d+\.\d+
+    message: "This page loads AngularJS 1.x, which is end of life with known advisories (CWE-1104)."
+fix: "Upgrade to a maintained release and load it with a subresource integrity hash, or bundle it from the lockfile and run npm audit on it."

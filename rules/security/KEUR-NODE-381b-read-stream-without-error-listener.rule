@@ -1,0 +1,27 @@
+# A file read or write stream with no 'error' listener (CWE-248). fs.createReadStream /
+# createWriteStream emit 'error' for a missing or unreadable file; with no listener and no
+# pipeline() the error is thrown and ends the process. Matched, within a 6-line window: a
+# createReadStream or createWriteStream call that is piped, with no error listener, pipeline or
+# finished in the window.
+# Not matched: streams passed to stream.pipeline, error listeners registered more than 6 lines
+# later (accepted false positive), streams returned to a caller.
+# Catalogue D10-060; mestjs fixtures/catalogue/D10-060.
+# Real repos (122): 4 hits (after excluding __tests__), createReadStream piped without a listener in a static file server, a shim and an archive helper; true positives of the shape.
+id: KEUR-NODE-381b
+title: fs read or write stream piped without an error listener
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.5
+within: window
+window: 6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ __tests__/ __mocks__/
+patterns:
+  - regex: (?s)\bfs(?:\.promises)?\s*\.\s*create(?:Read|Write)Stream\s*\([\s\S]{0,300}?\.\s*pipe\s*\(
+    exclude: ['"]error['"]|\bpipeline\b|\bfinished\b|\.\s*on\s*\(\s*\w+Error|\.catch\s*\(
+    message: "A file stream is piped with no 'error' listener, so a missing or unreadable file is an uncaught exception that ends the process (CWE-248). Use stream.pipeline or add .on('error')."
+fix: "Use stream.pipeline(src, dst, cb), or add src.on('error', ...) before piping."

@@ -1,0 +1,22 @@
+# A user or account record is loaded or changed by an id from the request (CWE-639). Matches
+# User/Account/Profile model calls (findOne, findByPk, findById, findUnique, update, destroy,
+# delete) whose first arguments contain req.params / req.body / req.query on the same line.
+# The "my own profile" routes should use req.user.id; the id from the URL lets any caller read
+# another user. Not matched: other models (an order by id needs an ownership check that keur cannot
+# see), ids copied to a variable first. Admin routes are accepted false positives.
+# Catalogue D04-046; mestjs fixtures/catalogue/D04-046.
+id: KEUR-NODE-260b
+title: User record loaded by an id from the request
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:User|Users|Account|Accounts|Profile|Profiles)\s*\.\s*(?:findOne|findByPk|findById|findUnique|findFirst|update|updateOne|destroy|deleteOne|findByIdAndUpdate|findByIdAndDelete)\s*\([^)\n]{0,80}\b(?:req|request)\.(?:params|body|query)\.\w+
+    message: "A user record is loaded or changed by an id from the request, so a caller can reach another user's record (CWE-639). Use the id of the authenticated user."
+fix: "Use req.user.id for the caller's own record, and check the role before taking another id."

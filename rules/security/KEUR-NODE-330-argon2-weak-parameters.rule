@@ -1,0 +1,25 @@
+# argon2 (npm package) with a non-id type or weak cost (CWE-916). Matched: type argon2i or
+# argon2d, memoryCost below 19456 KiB (also 2**n), and timeCost 1. Not matched: values held in
+# variables, parallelism, and the default type (the npm package defaults to argon2id).
+# Catalogue D07-008; mestjs fixtures/catalogue/D07-008.
+# Real repos: 122 repositories scanned, 0 hits.
+id: KEUR-NODE-330
+title: argon2 with argon2i/argon2d type or low memory or time cost
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: argon2
+patterns:
+  - regex: \btype\s*:\s*argon2\w*\s*\.\s*argon2(?:i|d)\b
+    message: "argon2i or argon2d is used for password hashing (CWE-916). Use argon2id."
+  - regex: \bmemoryCost\s*:\s*(?:\d{1,4}|1[0-8]\d{3}|19[0-3]\d{2}|194[0-4]\d|1945[0-5]|2\s*\*\*\s*(?:\d|1[0-4])\b|1\s*<<\s*(?:\d|1[0-4])\b)\s*(?:[,}]|$)
+    message: "argon2 memoryCost is below 19456 KiB (19 MiB), the OWASP minimum (CWE-916)."
+  - regex: \btimeCost\s*:\s*[01]\s*[,}\s]
+    message: "argon2 timeCost below 2 passes (CWE-916)."
+fix: "Use { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 } or stronger."

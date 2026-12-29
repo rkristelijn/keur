@@ -1,0 +1,28 @@
+# pnpm settings that let dependency build scripts run without review (CWE-829).
+# dangerouslyAllowAllBuilds: true runs every install script; strictDepBuilds: false lets an
+# install pass when a dependency has an unreviewed build script; an onlyBuiltDependencies list
+# of 8 or more packages is an allowlist nobody reviews. Matched in pnpm-workspace.yaml, and the
+# first two also in package.json ("pnpm" key). A long allowBuilds map, or an allowlist in
+# package.json, is an accepted false negative. Catalogue D11-056; mestjs fixtures/catalogue/D11-056.
+# Real-repo result: 0 hits on the real repositories.
+id: SCA-403
+title: pnpm allows all dependency build scripts, or has a long build allowlist
+category: supply-chain
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 20
+skip_comments: true
+target:
+  filenames: pnpm-workspace.yaml package.json
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \"?dangerouslyAllowAllBuilds\"?\s*:\s*true\b
+    message: "dangerouslyAllowAllBuilds: true lets every dependency run its build script (CWE-829)."
+  - regex: \"?strictDepBuilds\"?\s*:\s*false\b
+    message: "strictDepBuilds: false lets an install pass with unreviewed dependency build scripts (CWE-829)."
+  - regex: (?m)^onlyBuiltDependencies\s*:[ \t]*\n(?:[ \t]+-[ \t]*[^\n]*\n){8,}
+    message: "onlyBuiltDependencies lists 8 or more packages; a build allowlist this long is not reviewed per package (CWE-829)."
+fix: "Keep strictDepBuilds true, drop dangerouslyAllowAllBuilds, and allow only the few packages that need a build step."

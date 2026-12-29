@@ -1,0 +1,28 @@
+# A CSP without upgrade-insecure-requests, or with it nulled out (CWE-319). On an HTTPS site the
+# directive makes the browser upgrade http:// subresources instead of loading them in the clear.
+# Matched: a quoted CSP string that starts with default-src or script-src, holds at least two
+# directives and has no upgrade-insecure-requests on its line (default-src 'none' policies are skipped); and helmet directives with
+# 'upgrade-insecure-requests': null / upgradeInsecureRequests: null (the helmet way to remove it).
+# Deliberately not matched: null under a condition (isDevelopment ? null : []), which the
+# catalogue allows for development; CSPs built from several strings. Advisory: a local http
+# development policy is a normal reason to omit it.
+# Catalogue D09-025; mestjs fixtures/catalogue/D09-025.
+# Real-repo result: see WEB-SEC-367 in the batch report (out/d09-headers-runtime.tsv).
+id: WEB-SEC-367
+title: CSP without upgrade-insecure-requests
+category: security
+severity: info
+engine: pattern
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .tsx .js .jsx .mjs .cjs .html
+  exclude_paths: node_modules/ dist/ build/ .next/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: ["`]\s*(?:default|script)-src\b[^"`;]*;[^"`]*["`]
+    message: "This CSP has no upgrade-insecure-requests, so http:// subresources are not upgraded on an HTTPS site (CWE-319)."
+    exclude: (?i)upgrade-insecure-requests|default-src\s+'none'
+  - regex: (?i)['"]?upgrade-?insecure-?requests['"]?\s*:\s*null\b
+    message: "upgrade-insecure-requests is set to null in the CSP directives, which removes it (CWE-319)."
+fix: "Keep upgrade-insecure-requests in the policy; disable it only under an isDevelopment condition."

@@ -1,0 +1,21 @@
+# An inline Server Action ('use server' inside the function body) without an authorization call
+# (CWE-862). See KEUR-NEXT-273. Block scope: an async function that contains the directive must
+# also contain an auth-like call. Catalogue D04-115; mestjs fixtures/catalogue/D04-115.
+id: KEUR-NEXT-273b
+title: Inline server action without an authorization call
+category: security
+severity: info
+engine: block-absence
+action: advisory
+confidence: 0.4
+skip_comments: true
+target:
+  extensions: .ts .tsx .js .jsx
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: use server
+patterns:
+  - regex: \basync\s+function\s+\w+\s*\([^)]*\)[^{]*\{
+    message: "This inline server action has no authorization call. It is reachable by a direct POST (CWE-862). Check the session inside the function."
+block_trigger: ['"]use server['"]
+block_inner: (?i)\b(?:auth\w*|get\w*(?:session|user)\w*|verify\w*|require\w*|check\w*|assert\w*|authori[sz]e\w*|current\w*|validate\w*|is\w*(?:admin|auth|allowed)\w*|can\w*|ensure\w*|with\w*auth\w*)\s*\(
+fix: "Call auth() or verifySession() at the top of the action and check the role before touching data."

@@ -1,0 +1,28 @@
+# A Node OAuth2 / OpenID provider configured with a weak authorization setup (CWE-287): PKCE not
+# required (oidc-provider pkce.required returning false), the implicit or password grant enabled
+# in grant_types / allowedGrantTypes / grantTypes, or a wildcard in the registered redirect URIs.
+# Matched on one line (arrays on one line). Not matched: arrays spread over several lines,
+# configuration loaded from a database or file, redirect URI checks in custom code (that needs
+# data flow: AI review or a manual OAuth review). The implicit grant as an OAuth client request
+# (response_type=token) is OAUTH-010.
+# Real repositories (122): 0 hits. No real repository runs an OAuth server, so precision on real code is unmeasured.
+# Catalogue D06-114; mestjs fixtures/catalogue/D06-114.
+id: KEUR-NODE-301
+title: OAuth server enables implicit or password grant, wildcard redirect URI or optional PKCE
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \bpkce\s*:\s*\{[^}]*\brequired\s*:\s*(?:false\b|(?:async\s*)?\(\s*[\w,\s]*\)\s*=>\s*false\b)
+    message: "PKCE is not required: an intercepted authorization code can be redeemed without the verifier (CWE-287)."
+  - regex: \b(?:grant_?types|allowedGrantTypes|grantTypes|response_?types)\s*:\s*\[[^\]]*['"`](?:implicit|password|token|id_token token)['"`]
+    message: "The implicit or password grant is enabled. RFC 9700 removes both: use authorization code with PKCE (CWE-287)."
+  - regex: \b(?:redirect_?uris|redirectUris|allowedRedirects|redirectUrls)\s*:\s*\[[^\]]*\*
+    message: "A wildcard in registered redirect URIs lets an attacker receive the code on a lookalike URL. Match redirect URIs exactly (CWE-601, CWE-287)."
+fix: "Allow only authorization_code and refresh_token, require PKCE and register exact redirect URIs."

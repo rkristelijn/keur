@@ -1,0 +1,22 @@
+# NestJS ValidationPipe options object that does not set whitelist: true (CWE-915). See
+# KEUR-NEST-222. Block scope: the { ... } passed to new ValidationPipe must contain whitelist
+# (as whitelist: true or shorthand). Options in a variable are an accepted false negative.
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-051; mestjs fixtures/catalogue/D02-051.
+id: KEUR-NEST-222b
+title: ValidationPipe options without whitelist
+category: security
+severity: warning
+engine: block-absence
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: ValidationPipe
+patterns:
+  - regex: \bnew\s+ValidationPipe\s*\(\s*\{
+    message: "ValidationPipe options without whitelist: true keep properties the DTO does not name, such as role or isAdmin (CWE-915)."
+block_inner: \bwhitelist\s*[:,}]
+fix: "Add whitelist: true and forbidNonWhitelisted: true."

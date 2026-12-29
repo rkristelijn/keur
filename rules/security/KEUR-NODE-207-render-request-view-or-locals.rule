@@ -1,0 +1,28 @@
+# res.render fed from the request (CWE-22, CWE-1336). A request value as the view name lets a
+# caller read any template (and with some engines any file, via ../); a request object as the
+# locals (res.render('v', req.query) or { ...req.body }) lets the caller set engine options
+# such as layout or settings that some engines honour (the known Express/hbs/ejs option
+# injection leading to file read or code execution). Matched: res / response / ctx .render(
+# with a first argument that starts with req. or is built with + / ${ from req., and a second
+# argument that is req.body, req.query, req.params, or a spread of one of them.
+# Not matched (accepted false negatives): a view name held in a variable (needs data flow),
+# and a view checked against an allowlist before the call (the call is still res.render(req...)
+# only when the request value is used directly). Catalogue D01-083; mestjs fixtures/catalogue/D01-083.
+# Real repos (122, d01-injection-a scan): no hits in 122 repos (fixtures only).
+id: KEUR-NODE-207
+title: res.render with a request-derived view name or request object as locals
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015.
+patterns:
+  - regex: \b(?:res|response|ctx)\.render\s*\(\s*(?:(?:req|request)\.(?:body|query|params)|`[^`\n]*\$\{\s*(?:req|request)\.|['"][^'"\n]*['"]\s*\+\s*(?:req|request)\.)
+    message: "The view name comes from the request, so a caller can render any template and, with path segments, files outside the views folder (CWE-22)."
+  - regex: \b(?:res|response|ctx)\.render\s*\([^,)]+,\s*(?:(?:req|request)\.(?:body|query|params)\s*[,)]|\{\s*\.\.\.\s*(?:req|request)\.(?:body|query|params)\b)
+    message: "The request object is passed as the template locals, so a caller can set engine options such as layout or settings (CWE-1336)."
+fix: "Render a fixed view name or one from an allowlist, and build the locals field by field from validated values."

@@ -1,0 +1,24 @@
+# A release age gate whose exclude or preapproved list contains the wildcard "*" (CWE-1357).
+# pnpm minimumReleaseAgeExclude and Yarn npmPreapprovedPackages list packages that skip the age
+# gate; "*" skips it for every package, so the gate does nothing. Matched in a 14-line window
+# from the key to a list item that is only "*". Scoped wildcards such as "@acme/*" are the
+# normal form for internal packages and are not matched.
+# Catalogue D11-102; mestjs fixtures/catalogue/D11-102.
+# Real-repo result: 0 hits on the real repositories.
+id: SCA-400b
+title: Release age gate exclude list contains the wildcard *
+category: supply-chain
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.7
+within: window
+window: 14
+skip_comments: true
+target:
+  filenames: pnpm-workspace.yaml .yarnrc.yml
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?m)^(?:minimumReleaseAgeExclude|npmPreapprovedPackages)\s*:[ \t]*\n(?:[ \t]+[^\n]*\n)*?[ \t]+-[ \t]*["']?\*["']?[ \t]*$
+    message: "The release age gate exclude list contains *, so every package skips the gate (CWE-1357)."
+fix: "List only the few reviewed packages (for example an internal scope @acme/*), never *."

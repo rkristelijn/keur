@@ -1,0 +1,23 @@
+# A fs call whose path argument is read straight from the request (CWE-22). fs.readFile(req.query.file)
+# lets the caller read any file the process can read. This is the narrow, high precision half of
+# eslint-plugin-security detect-non-literal-fs-filename: the argument is req.query, req.params,
+# req.body or a destructured request field written inline. A function parameter used as the file name
+# (appendFile(name, line)) is NOT matched: that needs the call graph and flags nearly every helper in
+# a real project (semgrep taint or typescript-eslint, accepted false negative).
+# Real repos (122): 0 hits after narrowing the shapes that fired in the first scan.
+# Catalogue D02-002; mestjs fixtures/catalogue/D02-002.
+id: KEUR-NODE-234
+title: fs call with the file path taken straight from the request
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:fs|fsp|fsPromises|promises|fse|fsExtra)\s*\.\s*(?:readFile|readFileSync|writeFile|writeFileSync|appendFile|appendFileSync|createReadStream|createWriteStream|unlink|unlinkSync|rm|rmSync|readdir|readdirSync|stat|statSync|open|openSync|chmod|chmodSync|rename|renameSync|copyFile|copyFileSync|access|accessSync|mkdir|mkdirSync)\s*\(\s*(?:String\s*\(\s*)?(?:req|request|ctx\.request)\s*\.\s*(?:query|params|body)\b
+    message: "A fs call receives its path straight from the request, so the caller can read or write any file the process can reach (CWE-22). Resolve against a base directory and check containment."
+fix: "Map an id to a file name from an allow-list, or resolve against a base directory and require startsWith(base + path.sep)."

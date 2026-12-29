@@ -1,0 +1,26 @@
+# A NestJS handler injects the raw response with @Res() (no passthrough) and sends the body itself
+# with res.json/res.send (CWE-200). Interceptors, ClassSerializerInterceptor and @Exclude() are
+# skipped, so a returned entity leaves with its secret fields. Matched within a 12-line window:
+# @Res() or @Response() without passthrough followed by .json( / .send( on the response.
+# Not matched: @Res() used for redirects, file streams or res.status(...).end() (no body),
+# passthrough: true, and a body that is already a DTO (accepted false positive).
+# Real-repo result: 1 site, a favicon send of a file buffer (false positive), so advisory.
+# Catalogue D08-057; mestjs fixtures/catalogue/D08-057.
+id: KEUR-NEST-349
+title: Nest handler with raw @Res() sends the body itself
+category: security
+severity: info
+engine: multiline
+action: advisory
+confidence: 0.4
+within: window
+window: 12
+skip_comments: true
+target:
+  extensions: .ts
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: Res
+patterns:
+  - regex: (?s)@(?:Res|Response)\(\s*\)\s*\w+[^{]*\{[\s\S]{0,600}?\b(?:res|response|reply)\b[^;]{0,60}?\.\s*(?:json\s*\(|send\s*\(\s*(?:[^)\su]|u[^n]))
+    message: "A handler with raw @Res() sends the body itself, so interceptors and serialization (@Exclude) do not run (CWE-200). Use @Res({ passthrough: true }) and return the value."
+fix: "Return the value and let Nest serialise it, or use @Res({ passthrough: true })."

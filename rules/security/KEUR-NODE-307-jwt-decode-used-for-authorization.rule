@@ -1,0 +1,30 @@
+# A JWT is decoded, not verified, and the claims are used for an authorization decision
+# (CWE-347). decode() does not check the signature, so anyone can send a token with role: admin.
+# Matched: jwt.decode( / jwtService.decode( / jsonwebtoken decode within 3 lines of a role,
+# permission, scope, sub, userId or email claim being read. Not matched: decode for display
+# (reading exp for a UI countdown), the client-side jwt-decode package in React code (reads
+# claims for UI only), decode whose result is used more than 3 lines later or passed to another
+# function (data flow: semgrep jwt-decode-without-verify or AI review), and
+# decode({ complete: true }) used to read the kid header before verify (the line also holds the
+# kid or header word and is excluded).
+# Real repositories (122): 16 rows, 6 unique lines (3 repositories hold copies of the same code): 3 true (roles read from a decoded Authorization header), 3 false in spirit (a token just received from the identity provider, decoded for email or exp). About 50 percent, so the rule is advisory (info, 0.4).
+# Catalogue D06-087; mestjs fixtures/catalogue/D06-087.
+id: KEUR-NODE-307
+title: JWT decoded without verification and the claims used for authorization
+category: security
+severity: info
+engine: multiline
+action: advisory
+confidence: 0.4
+within: window
+window: 3
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+  content_contains: decode
+patterns:
+  - regex: ^[^\n]*\b(?:[Jj]wt\w*|jsonwebtoken|jws)\s*\.\s*decode\s*\([\s\S]{0,200}?\b(?:roles?|isAdmin|admin|permissions?|scopes?|sub|userId|user_id|uid|email|tenant\w*)\b
+    exclude: \bkid\b|\bheader\b|complete\s*:\s*true
+    message: "The claims of a decoded (unverified) JWT are used for an authorization decision. decode() does not check the signature, so a forged token passes (CWE-347). Use verify()."
+fix: "Use jwt.verify (or jwtService.verifyAsync) with the algorithm, issuer and audience, and use its result."

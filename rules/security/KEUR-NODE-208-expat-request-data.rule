@@ -1,0 +1,25 @@
+# node-expat is fed request data (CWE-611). node-expat can resolve external entities and
+# expand internal entities (billion laughs) when it parses a document an attacker controls.
+# Matched in files that mention node-expat: parser.parse( / .write( / .end( on a receiver named *parser, *expat or *xml, with a request value
+# (req.body, req.query, req.params, also inside String(...)) as argument.
+# Not matched (accepted false negatives): the XML first copied to a variable or read from a
+# stream (data flow; semgrep express-expat-xxe or CodeQL), and a request body parsed through
+# another XML library (not in this catalogue item). Catalogue D01-093; mestjs
+# fixtures/catalogue/D01-093.
+# Real repos (122, d01-injection-a scan): no hits in 122 repos (fixtures only).
+id: KEUR-NODE-208
+title: node-expat parser fed request data
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.7
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/ .min. -es5. -es2015.
+  content_contains: node-expat
+patterns:
+  - regex: \b[\w$]*(?:[Pp]arser|[Ee]xpat|[Xx]ml)\s*\.(?:parse|write|end)\s*\(\s*(?:String\s*\(\s*)?(?:req|request|ctx\.request)\.(?:body|query|params)\b
+    message: "A node-expat parser is fed request data, which can use external or recursive entities (CWE-611)."
+fix: "Reject DOCTYPE in request XML, or use a parser with entity expansion off (fast-xml-parser with processEntities: false, libxml with noent off)."

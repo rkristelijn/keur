@@ -1,0 +1,25 @@
+# express.static (or serve-static) pointed at the project root or a private-looking directory
+# (CWE-552). __dirname, '.', process.cwd(), a directory called uploads, private, secret, files,
+# documents or backup serves source, .env and user files to anyone. Matched on the first
+# argument of the static call, also inside path.join/path.resolve with __dirname.
+# Not matched: a dedicated public folder, __dirname + '/public', path.join(__dirname, 'public').
+# Whether the mount sits above or below authentication is not checked (needs ordering across
+# lines; accepted false negative). Uploads that are meant to be public (avatars) are accepted
+# false positives.
+# Catalogue D04-081; mestjs fixtures/catalogue/D04-081.
+id: KEUR-NODE-272
+title: express.static serves the project root or a private directory
+category: security
+severity: warning
+engine: pattern
+action: warn
+confidence: 0.6
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: \b(?:express|serveStatic|serve_static)\.?(?:static)?\s*\(\s*(?:__dirname\s*[,)]|process\.cwd\s*\(\s*\)\s*[,)]|['"`]\.{1,2}/?['"`]\s*[,)]|['"`]\.?/?[^'"`]*\b(?:uploads?|private|secrets?|documents|backups?|files)\b[^'"`]*['"`]\s*[,)]|path\.(?:join|resolve)\s*\(\s*(?:__dirname|process\.cwd\s*\(\s*\))\s*,\s*['"`](?:\.\.?|uploads?|private|secrets?|documents|backups?|files)(?:/[^'"`]*)?['"`]\s*\))
+    exclude: ['"`](?:/)?public\b
+    message: "The static mount serves the project root or a private-looking directory, so source, .env and user files are public (CWE-552). Serve a dedicated public folder and send private files through an authorized handler."
+fix: "Serve only a dedicated folder (express.static(path.join(__dirname, 'public'))); deliver private files through a route that checks the caller."

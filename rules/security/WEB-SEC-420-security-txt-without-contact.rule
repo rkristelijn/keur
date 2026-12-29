@@ -1,0 +1,20 @@
+# A security.txt without a Contact field (RFC 9116, CWE-693). Contact is required: without it
+# researchers have nowhere to report a vulnerability. Matched on files named security.txt only.
+# Not matched: an Expires date in the past (needs the current date, accepted false negative; a
+# scheduled check or ZAP/AI review covers it) and a missing security.txt (file-absence needs a
+# known web root, see PROJ-003 for SECURITY.md). Catalogue D12-071; mestjs fixtures/catalogue/D12-071.
+# Real repos (122): 0 hits (no security.txt in the repos).
+id: WEB-SEC-420
+title: security.txt has no Contact field
+category: security
+severity: warning
+engine: absence
+action: warn
+confidence: 0.7
+target:
+  filenames: security.txt
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ vendor/
+patterns:
+  - regex: (?i)^\s*Contact\s*:\s*\S
+    message: "security.txt has no Contact field, which RFC 9116 requires (CWE-693)."
+fix: "Add Contact: mailto:security@your-domain (or a URL) and an Expires field."
