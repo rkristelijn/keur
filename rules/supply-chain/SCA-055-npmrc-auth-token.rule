@@ -1,5 +1,5 @@
 id: SCA-055
-ilities: [integrity]
+ilities: [integrity, confidentiality]
 maturity: 1
 source: cpm
 title: Committed .npmrc auth token

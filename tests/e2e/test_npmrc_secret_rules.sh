@@ -65,11 +65,26 @@ has_rule "$OUT_ALT" SCA-055 && ok "SCA-055 fires on scoped _password" || fail "S
 has_rule "$OUT_ALT" SCA-056 && ok "SCA-056 fires on 'password: value'" || fail "SCA-056 missed colon-form password"
 
 # --- policy level 1: content rules stay active where the filename rule was ---
-# KEUR-SECRET-010 is maturity 1; its replacements must be active at level 1 too.
+# KEUR-SECRET-010 is maturity 1; its replacements must be active at level 1 too. keur reads a
+# repo keur.toml only inside a git repository, so the fixture is one.
+git -C "$ALT" init -q
 printf '[policy]\nlevel = 1\n' > "$ALT/keur.toml"
 OUT_L1="$(cd "$ALT" && KEUR_RULES_DIRS="$RULES" "$BINARY" scan . 2>/dev/null)"
 for id in SCA-055 SCA-056; do
   has_rule "$OUT_L1" "$id" && ok "$id active at policy level 1" || fail "$id inactive at policy level 1"
 done
-rm -rf "$ALT"
+
+# --- confidentiality only: KEUR-SECRET-010 counted under confidentiality ----
+printf '[policy]\nlevel = 1\n[difficulty]\nconfidentiality = 1\nintegrity = "off"\n' > "$ALT/keur.toml"
+OUT_CONF="$(cd "$ALT" && KEUR_RULES_DIRS="$RULES" "$BINARY" scan . 2>/dev/null)"
+for id in SCA-055 SCA-056; do
+  has_rule "$OUT_CONF" "$id" && ok "$id active with only confidentiality on" || fail "$id inactive with only confidentiality on"
+done
+
+# --- configparser option names are case-insensitive -------------------------
+CASE="$(mktemp -d)" || { fail "case fixture: mktemp failed"; summary; exit 1; }
+printf '[pypi]\nPassword: pypi-fake-token-for-test\n' > "$CASE/.pypirc"
+OUT_CASE="$(KEUR_RULES_DIRS="$RULES" "$BINARY" scan "$CASE" 2>/dev/null)"
+has_rule "$OUT_CASE" SCA-056 && ok "SCA-056 fires on 'Password:'" || fail "SCA-056 missed 'Password:'"
+rm -rf "$ALT" "$CASE"
 summary
