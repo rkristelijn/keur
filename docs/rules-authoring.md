@@ -217,7 +217,8 @@ inline `keur:ignore` still works. Use it for "assign here, use there" shapes: a
 secret assigned on one line and passed to a client a couple of lines down, a SQL
 string built over several `+=`, a config value split across lines.
 
-- `patterns[0].regex` — the cross-line pattern (use `[\s\S]*?` to span, kept
+- `patterns[].regex` — the cross-line pattern(s); each pattern is matched over the window on its
+  own, with its own `exclude` and `message` (use `[\s\S]*?` to span, kept
   non-greedy; the window bounds it so this cannot run away).
 - `within: window` — selects the sliding-window scope.
 - `window` — window size in lines (default 2). The match never spans more than

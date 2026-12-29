@@ -112,26 +112,30 @@ void eng_count(const ScanContext& cx, std::vector<RuleFinding>& out) {
 void eng_multiline(const ScanContext& cx, std::vector<RuleFinding>& out) {
   const Compiled& c = cx.compiled;
   const Rule& r = *c.rule;
-  if (c.res.empty() || !c.res[0]) return;
-  const RE2& re = *c.res[0];
-  const RE2* excl = c.exclude_res.empty() ? nullptr : c.exclude_res[0].get();
   const int win = r.window > 0 ? r.window : 2;  // sane default: two lines
   const size_t n = cx.lines.size();
-  for (size_t li = 0; li < n; li++) {
-    // Build the window [li, li+win) joined by newlines so the pattern can span
-    // lines but never beyond `win` lines.
-    std::string blob;
-    size_t hi = li + (size_t)win < n ? li + (size_t)win : n;
-    for (size_t j = li; j < hi; j++) {
-      if (j > li) blob.push_back('\n');
-      blob.append(cx.lines[j].data(), cx.lines[j].size());
-    }
-    if (RE2::PartialMatch(blob, re)) {
-      // pattern-not (exclude): if the window also matches the exclude regex,
-      // this is a negative case (e.g. the sanitising call is present) — skip.
-      if (excl && RE2::PartialMatch(blob, *excl)) { li = hi - 1; continue; }
-      emit(r, cx.rel, (int)(li + 1), finding_msg(r, r.patterns[0].message), out);
-      li = hi - 1;  // advance past this window (loop's ++ moves to hi)
+  // Every pattern is a cross-line shape of its own, with its own exclude and
+  // message, the same as eng_pattern per line (before, only patterns[0] ran).
+  for (size_t pi = 0; pi < c.res.size(); pi++) {
+    if (!c.res[pi]) continue;
+    const RE2& re = *c.res[pi];
+    const RE2* excl = pi < c.exclude_res.size() ? c.exclude_res[pi].get() : nullptr;
+    for (size_t li = 0; li < n; li++) {
+      // Build the window [li, li+win) joined by newlines so the pattern can span
+      // lines but never beyond `win` lines.
+      std::string blob;
+      size_t hi = li + (size_t)win < n ? li + (size_t)win : n;
+      for (size_t j = li; j < hi; j++) {
+        if (j > li) blob.push_back('\n');
+        blob.append(cx.lines[j].data(), cx.lines[j].size());
+      }
+      if (RE2::PartialMatch(blob, re)) {
+        // pattern-not (exclude): if the window also matches the exclude regex,
+        // this is a negative case (e.g. the sanitising call is present) — skip.
+        if (excl && RE2::PartialMatch(blob, *excl)) { li = hi - 1; continue; }
+        emit(r, cx.rel, (int)(li + 1), finding_msg(r, r.patterns[pi].message), out);
+        li = hi - 1;  // advance past this window (loop's ++ moves to hi)
+      }
     }
   }
 }

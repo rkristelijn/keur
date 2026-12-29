@@ -1314,6 +1314,51 @@ SCENARIO("[feature:rule-engine] multiline exclude (pattern-not) suppresses the s
     cleanup_dir(dir);
 }
 
+SCENARIO("[feature:rule-engine] multiline evaluates every pattern, each with its own exclude and message") {  // @proves engine-multiline
+    // A multiline rule may list several cross-line shapes. Each pattern is
+    // matched over the window on its own, with its own exclude and message, the
+    // same as eng_pattern does per line. Before this, only patterns[0] ran and
+    // later patterns were silently dead (KEUR-NEST-012 lost ignoreTrailingSlash).
+    std::string dir = create_temp_dir();
+    REQUIRE(!dir.empty());
+    write_file(dir + "/MLP.rule",
+        "id: MLP-1\ntitle: two shapes\ncategory: security\nseverity: error\n"
+        "engine: multiline\nwindow: 3\n"
+        "target:\n  extensions: .ts\n"
+        "patterns:\n"
+        "  - regex: alpha[\\s\\S]*?one\n"
+        "    message: first shape\n"
+        "  - regex: beta[\\s\\S]*?two\n"
+        "    exclude: safe\n"
+        "    message: second shape\n");
+    auto rules = keur::rules_load(dir);
+    REQUIRE(!rules.empty());
+
+    // only the second shape is present → it fires with its own message
+    std::string second = dir + "/second.ts";
+    write_file(second, "beta\nx\ntwo\n");
+    auto f1 = keur::rules_scan_files(rules, {second});
+    int hits = 0; std::string msg;
+    for (auto& f : f1) if (f.rule_id == "MLP-1") { hits++; msg = f.message; }
+    CHECK(hits == 1);
+    CHECK(msg.find("second shape") != std::string::npos);
+
+    // the second shape with its exclude in the window → silent
+    std::string excluded = dir + "/excluded.ts";
+    write_file(excluded, "beta\nsafe\ntwo\n");
+    auto f2 = keur::rules_scan_files(rules, {excluded});
+    int hx = 0; for (auto& f : f2) if (f.rule_id == "MLP-1") hx++;
+    CHECK(hx == 0);
+
+    // both shapes present → one finding per shape
+    std::string both = dir + "/both.ts";
+    write_file(both, "alpha\none\nbeta\ntwo\n");
+    auto f3 = keur::rules_scan_files(rules, {both});
+    int hb = 0; for (auto& f : f3) if (f.rule_id == "MLP-1") hb++;
+    CHECK(hb == 2);
+    cleanup_dir(dir);
+}
+
 SCENARIO("[feature:rule-engine] filename-case enforces a naming convention with an allowlist") {  // @proves engine-filename-case
     // The filename-case engine flags a file whose basename (scope=filename) does
     // not match the required case style, skipping names in `allow`. A sibling
