@@ -1,0 +1,24 @@
+# res.cookie for a session or token cookie without a secure option (CWE-614). SESS-010 catches
+# secure: false; a cookie that never sets secure is sent over plain http just the same.
+# Matched for cookie names that look like a session or token (sid, sess, session, token, auth,
+# jwt, refresh) with an options object that does not name secure, within a 5-line window.
+# A cookie set without an options object, or with options from a variable, is not checked.
+# Catalogue D06-053; mestjs fixtures/catalogue/D06-053.
+id: KEUR-SESS-007
+title: Session or token cookie set without the secure option
+category: security
+severity: warning
+engine: multiline
+action: warn
+confidence: 0.6
+within: window
+window: 5
+skip_comments: true
+target:
+  extensions: .ts .js .mjs .cjs
+  exclude_paths: node_modules/ dist/ build/ test/ tests/ .spec. .test. .yarn/ vendor/
+patterns:
+  - regex: (?is)\bres\.cookie\s*\(\s*['"`][^'"`]*(?:sid|sess|token|auth|jwt|refresh)[^'"`]*['"`]\s*,[^;]*?\{[^}]*\}
+    exclude: \bsecure\s*:
+    message: "A session or token cookie is set without secure, so the browser also sends it over plain http (CWE-614)."
+fix: "Pass secure: true (with httpOnly: true and sameSite) in the res.cookie options."

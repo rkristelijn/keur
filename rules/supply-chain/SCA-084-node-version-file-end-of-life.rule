@@ -1,5 +1,6 @@
-# .nvmrc or .node-version pins an end-of-life Node.js line (CWE-1104). Same version list as
-# DK-SEC-012 (20 and older, 21, 23, 25 are end of life as of 2026-12).
+# .nvmrc or .node-version pins an end-of-life Node.js line (CWE-1104). The version list follows
+# the Node.js release schedule (20 and older, 21, 23, 25 are end of life as of 2026-12; review
+# every April and October against https://github.com/nodejs/Release).
 # Catalogue D12-029; mestjs fixtures/catalogue/D12-029.
 id: SCA-084
 title: .nvmrc or .node-version pins an end-of-life Node.js line
