@@ -16,5 +16,6 @@ patterns:
   - regex: autoescape\s*[=:(]\s*(?:off|false|False)
     message: "Auto-escaping disabled — all template variables are rendered as raw HTML (XSS)"
   - regex: <%-
+    exclude: <%-\s*include\b
     message: "EJS unescaped output <%- — renders raw HTML. Use <%= for auto-escaped output."
 fix: Keep auto-escaping enabled. Sanitize content before marking as safe. Use DOMPurify for HTML content.

@@ -12,6 +12,7 @@ target:
   exclude_paths: test/ tests/
 patterns:
   - regex: (?:redirect|sendRedirect|Redirect)\(.*(?:req\.|request\.|params|body|query|input)
+    exclude: \b[A-Z][A-Z0-9_]*\s*\[
     message: "User input in redirect — open redirect risk. Validate URL against allowlist of internal paths"
   - regex: Location.*(?:req\.|request\.|params|body|query)
     message: "User input in Location header — open redirect / phishing risk"

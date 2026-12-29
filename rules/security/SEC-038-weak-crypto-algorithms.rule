@@ -19,12 +19,16 @@ target:
   exclude_paths: test/ node_modules/ vendor/ _test.go
 patterns:
   - regex: createHash\(\s*['"]md5['"]\s*\)
+    exclude: (?i)etag|cache[_-]?key|checksum|fingerprint|contenthash
     message: "MD5 is cryptographically broken — collision attacks are practical (CVE-2004-2761)"
+  - regex: createHmac\(\s*['"](?:md5|sha1)['"]
+    message: "HMAC with MD5 or SHA-1 as a signature: use HMAC-SHA-256 or better (CWE-328)."
   - regex: MessageDigest\.getInstance\(\s*"MD5"\s*\)
     message: "MD5 is cryptographically broken — use SHA-256 or higher"
   - regex: hashlib\.md5
     message: "MD5 is cryptographically broken — use hashlib.sha256 or higher"
   - regex: createHash\(\s*['"]sha1['"]\s*\)
+    exclude: (?i)etag|cache[_-]?key|checksum|fingerprint|contenthash
     message: "SHA-1 is deprecated — collision attacks demonstrated (SHAttered, 2017)"
   - regex: \b(md5|MD5|sha1|SHA1)\s*\(
     message: "MD5/SHA-1 hashing call — cryptographically broken for security use. Use SHA-256+ (a non-security checksum is a reviewed exception: cpm:ignore SEC-038)."
